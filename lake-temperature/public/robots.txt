@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
+Allow: /api/health
+Allow: /api/latest
+Allow: /api/history
+Allow: /api/partners
 Disallow: /api/
 
 Sitemap: https://icewarriors.org.uk/sitemap.xml
