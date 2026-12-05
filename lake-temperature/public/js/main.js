@@ -323,10 +323,13 @@ loadInitialData();
 renderTemperatureUnits();
 renderTrend();
 delete root.dataset.unitPending;
-refreshLatest();
 refreshLast24h();
 showHistory(state.rangeName);
 
+window.addEventListener("pageshow", () => {
+	refreshLatest();
+	renderRelativeTime();
+});
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
 setInterval(() => {
 	if (!document.hidden) {

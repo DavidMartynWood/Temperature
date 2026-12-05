@@ -36,7 +36,7 @@ A sticky bar at the top of every page shows the latest Welton Waters reading and
 - **Polar Bear Challenge**: on `/temperature`, a dialog makes a 1080×1350 image of the logged venue reading nearest the swim time. Nothing is sent except the history request.
 - **Accessibility**: semantic landmarks, ARIA labels, visible focus, skip link, AA contrast, reduced-motion support. Meaning is never conveyed by colour alone: labels use text plus symbols and different border styles, trend uses arrows, stale data uses a text banner and a different marker shape, and chart series use different line styles.
 - **Theme**: follows `prefers-color-scheme`, with a manual light/dark toggle remembered in `localStorage`.
-- **Auto-refresh**: on `/temperature`, the latest reading refreshes every minute and history every five minutes while the tab is visible. Other pages reuse a 5-minute cache of `/api/latest`.
+- **Auto-refresh**: `/temperature` is a dynamic, non-cacheable response with a fresh latest reading on every page activation, including browser back/forward or installed-app restoration. The reading refreshes every minute while the tab is visible, and history refreshes every five minutes. Other pages reuse a 5-minute cache of `/api/latest`.
 
 The site can be installed as an app. The manifest id stays `/` so existing installs are the same app, and `start_url` is `/temperature`. An installed app opened at `/` is sent to `/temperature` once per session; choosing Home after that stays on the club page. The install banner is our own (Chrome's mini-infobar stays suppressed): it appears from the second visit on `/` and `/temperature`, not in the installed app, and "Not now" hides it for 30 days. iPhone and iPad get short Add to Home Screen instructions.
 

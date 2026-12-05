@@ -59,14 +59,17 @@ interface Last24h {
  * and first paint don't see placeholders. The same data is embedded for main.js to reuse.
  */
 async function renderTemperature(request: Request, env: Env): Promise<Response> {
-  const page = await env.ASSETS.fetch(request);
+  const assetHeaders = new Headers(request.headers);
+  assetHeaders.delete("if-none-match");
+  assetHeaders.delete("if-modified-since");
+  const page = await env.ASSETS.fetch(new Request(request, { headers: assetHeaders }));
   try {
     const [latestResponse, historyResponse] = await Promise.all([
       getLatest(env),
       getHistory(new URL("/api/history?hours=24", request.url), env),
     ]);
     const { reading } = (await latestResponse.json()) as { reading: Reading | null };
-    if (!page.ok || !reading) return page;
+    if (!page.ok || !reading) return dynamicResponse(page);
     const last24h = historyResponse.ok ? ((await historyResponse.json()) as Last24h) : null;
 
     const label = describeTemperature(reading.temperature_c)!;
@@ -84,7 +87,7 @@ async function renderTemperature(request: Request, env: Env): Promise<Response> 
     const stale = Date.now() - loggedMs > STALE_READING_MS;
     const relative = formatRelativeTime(loggedMs)!;
 
-    return new HTMLRewriter()
+    const transformedPage = new HTMLRewriter()
       .on("#water-bar", {
         element(element) {
           element.setAttribute("data-state", stale ? "stale" : "ok");
@@ -138,9 +141,23 @@ async function renderTemperature(request: Request, env: Env): Promise<Response> 
         },
       })
       .transform(page);
+    return dynamicResponse(transformedPage);
   } catch {
-    return page;
+    return dynamicResponse(page);
   }
+}
+
+function dynamicResponse(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "no-store, max-age=0");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  headers.delete("content-length");
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 const TREND_TEXT: Record<string, string> = {
