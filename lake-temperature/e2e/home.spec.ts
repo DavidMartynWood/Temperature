@@ -67,6 +67,11 @@ test("refreshes the latest reading when a page is restored", async ({ page }) =>
   await page.goto("/temperature");
   await expect(page.locator("#temperature")).toContainText("5.9");
 
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
+  });
+  expect(latestRequests).toBe(1);
+
   latestReading = {
     timestamp: new Date(Date.now() - 5 * 1000).toISOString(),
     temperature_c: 6.9,
