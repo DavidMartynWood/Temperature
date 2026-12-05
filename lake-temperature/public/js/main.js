@@ -327,6 +327,12 @@ refreshLatest();
 refreshLast24h();
 showHistory(state.rangeName);
 
+window.addEventListener("pageshow", (event) => {
+	if (event.persisted) {
+		refreshLatest();
+		renderRelativeTime();
+	}
+});
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
 setInterval(() => {
 	if (!document.hidden) {

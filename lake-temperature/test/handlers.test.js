@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getHistory } from "../src/handlers.ts";
+import worker from "../src/index.ts";
+import { getHistory, getLatest, health } from "../src/handlers.ts";
 import { EARLIEST_HISTORY_DATE } from "../src/config.ts";
 import { clearChart, drawChart } from "../public/js/chart.js";
 import {
@@ -61,6 +62,92 @@ describe("API input validation", () => {
     expect(parseHours("0")).toBeNull();
     expect(parseHours("1.5")).toBeNull();
     expect(parseHours("87601")).toBeNull();
+  });
+});
+
+describe("temperature page", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not reuse a static asset response for a conditional navigation request", async () => {
+    const requests = [];
+    const reading = {
+      timestamp: "2026-12-05T10:00:00.000Z",
+      temperature_c: 6.9,
+    };
+    const database = {
+      prepare(sql) {
+        return {
+          bind() {
+            return {
+              all: async () => ({ results: [] }),
+              first: async () => (sql.includes("received_at <") ? null : reading),
+            };
+          },
+          first: async () => reading,
+        };
+      },
+    };
+    const assets = {
+      async fetch(request) {
+        requests.push(request);
+        if (request.headers.has("if-none-match")) {
+          return new Response(null, {
+            status: 304,
+            headers: { ETag: '"static-page"' },
+          });
+        }
+        return new Response("<!doctype html><body></body>", {
+          headers: { "content-type": "text/html; charset=utf-8", ETag: '"static-page"' },
+        });
+      },
+    };
+    vi.stubGlobal("HTMLRewriter", class {
+      on() {
+        return this;
+      }
+      transform(response) {
+        return response;
+      }
+    });
+
+    const response = await worker.fetch(new Request("https://example.test/temperature", {
+      headers: { "If-None-Match": '"static-page"' },
+    }), { ASSETS: assets, lake_temperature_db: database });
+
+    expect(response.status).toBe(200);
+    expect(requests[0].headers.has("if-none-match")).toBe(false);
+    expect(response.headers.get("etag")).toBeNull();
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+});
+
+describe("live API cache policy", () => {
+  it("marks health, latest, and history responses as non-cacheable", async () => {
+    const database = {
+      prepare(sql) {
+        return {
+          bind() {
+            return {
+              all: async () => ({ results: [] }),
+              first: async () => (sql.includes("received_at <") ? null : null),
+            };
+          },
+          first: async () => null,
+        };
+      },
+    };
+    const env = { lake_temperature_db: database };
+    const responses = [
+      health(env),
+      await getLatest(env),
+      await getHistory(new URL("https://example.test/api/history?hours=24"), env),
+    ];
+
+    for (const response of responses) {
+      expect(response.headers.get("cache-control")).toContain("no-store");
+    }
   });
 });
 

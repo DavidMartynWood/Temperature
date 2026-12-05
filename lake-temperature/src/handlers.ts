@@ -13,8 +13,15 @@ import {
   safeEqual,
 } from "./validation";
 
+function liveJson(value: unknown, status = 200): Response {
+  return Response.json(value, {
+    status,
+    headers: { "cache-control": "no-store, max-age=0" },
+  });
+}
+
 function jsonError(message: string, status: number): Response {
-  return Response.json({ error: message }, { status });
+  return liveJson({ error: message }, status);
 }
 
 function earliestHistoryDate(env: Env): string {
@@ -23,7 +30,7 @@ function earliestHistoryDate(env: Env): string {
 }
 
 export function health(env: Env): Response {
-  return Response.json({ status: "ok", earliestHistoryDate: earliestHistoryDate(env) });
+  return liveJson({ status: "ok", earliestHistoryDate: earliestHistoryDate(env) });
 }
 
 /** POST /api/readings - authenticated ingestion of a single reading. */
@@ -89,7 +96,7 @@ export async function getLatest(env: Env): Promise<Response> {
     `)
     .first();
 
-  return Response.json({ reading: reading ?? null });
+  return liveJson({ reading: reading ?? null });
 }
 
 interface HistoryWindow {
@@ -188,7 +195,7 @@ export async function getHistory(url: URL, env: Env): Promise<Response> {
     .bind(start.toISOString(), end.toISOString())
     .all();
 
-  return Response.json({
+  return liveJson({
     ...echo,
     aggregation: dailyExtremes ? "daily-extremes" : "readings",
     startingReading: startingReading ?? null,
