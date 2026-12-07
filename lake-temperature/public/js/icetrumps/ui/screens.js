@@ -220,7 +220,7 @@ export function createApp(ctx) {
 		if (session?.state && !session.state.over) {
 			const resume = document.createElement("p");
 			resume.className = "it-resume";
-			resume.innerHTML = `<button type="button" class="it-btn" data-go="resume">Carry on with your game?</button>`;
+			resume.innerHTML = `<button type="button" class="it-btn it-btn-pill" data-go="resume">Carry on with your game?</button>`;
 			body.querySelector(".it-actions").after(resume);
 		}
 
@@ -739,9 +739,9 @@ export function createApp(ctx) {
 			<p>${escapeHtml(detail)}</p>
 			<p class="it-record">Device record: ${rec.wins} won · ${rec.losses} lost · ${rec.draws} even</p>
 			<div class="it-actions">
-				<button type="button" class="it-btn it-primary" data-autofocus data-go="again">Play again</button>
-				<button type="button" class="it-btn" data-go="gallery">Meet the cards</button>
-				<button type="button" class="it-btn it-btn-ghost" data-go="home">Home</button>
+				<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="again">Play again</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="gallery">Meet the cards</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="home">Home</button>
 			</div>
 		`;
 		body.addEventListener("click", (e) => {
@@ -783,7 +783,13 @@ export function createApp(ctx) {
 	function showGallery() {
 		const body = document.createElement("div");
 		body.className = "it-gallery";
-		body.innerHTML = `<h2 class="it-h2">Meet the cards</h2><p class="it-lede">Tap a card to enlarge.</p><p class="it-actions"><a class="it-btn it-btn-pill" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a></p>`;
+		body.innerHTML = `
+			<h2 class="it-h2">Meet the cards</h2>
+			<div class="it-gallery-lead">
+				<p class="it-lede">Tap a card to enlarge.</p>
+				<p class="it-actions"><a class="it-btn it-btn-pill" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a></p>
+			</div>
+		`;
 		const grid = document.createElement("div");
 		grid.className = "it-gallery-grid";
 		for (const card of deck.cards) {
@@ -812,7 +818,7 @@ export function createApp(ctx) {
 		img.alt = label;
 		const close = document.createElement("button");
 		close.type = "button";
-		close.className = "it-btn it-primary";
+		close.className = "it-btn it-btn-pill it-primary";
 		close.textContent = "Close";
 		overlay.append(img, close);
 		const onKey = (e) => {
