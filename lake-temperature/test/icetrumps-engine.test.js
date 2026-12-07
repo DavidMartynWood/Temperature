@@ -51,14 +51,16 @@ describe("printed values", () => {
 		expect(cmpValue(claire, "longest_swim")).toBe(30.8);
 	});
 
-	it("lower wins on coldest_swim and faff", async () => {
+	it("lower wins on coldest swim, post-swim shiver and faffing", async () => {
 		const deck = await loadDeck();
 		const cold = deck.categories.find((c) => c.key === "coldest_swim");
+		const shiver = deck.categories.find((c) => c.key === "shiver");
 		const faff = deck.categories.find((c) => c.key === "faff");
 		const long = deck.categories.find((c) => c.key === "longest_swim");
-		const a = { display: { coldest_swim: "1.9", faff: "9", longest_swim: "10.0" } };
-		const b = { display: { coldest_swim: "2.7", faff: "2", longest_swim: "5.0" } };
+		const a = { display: { coldest_swim: "1.9", shiver: "7", faff: "9", longest_swim: "10.0" } };
+		const b = { display: { coldest_swim: "2.7", shiver: "2", faff: "2", longest_swim: "5.0" } };
 		expect(compareCategory(a, b, cold)).toBe("a");
+		expect(compareCategory(a, b, shiver)).toBe("b");
 		expect(compareCategory(a, b, faff)).toBe("b");
 		expect(compareCategory(a, b, long)).toBe("a");
 	});

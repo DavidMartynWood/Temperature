@@ -761,7 +761,7 @@ export function createApp(ctx) {
 			<p><strong>Classic</strong> is the original game: the winner puts both cards under their hand and play continues until one player holds every card, or until a 40-round cap.</p>
 			<ol>
 				<li>Cards are dealt evenly. You only see your top card.</li>
-				<li>The chooser picks a category. Higher wins, except <strong>Coldest swim</strong> and <strong>Faffing</strong> where <strong>lowest wins</strong>.</li>
+				<li>The chooser picks a category. Higher wins, except <strong>Coldest swim</strong>, <strong>Post-swim shiver</strong> and <strong>Faffing</strong> where <strong>lowest wins</strong>.</li>
 				<li>Ties go to a middle pile; the same player chooses again. The next winner takes the middle too.</li>
 			</ol>
 			<p>Post-swim shiver and Faffing are self-scored and playful, not measured.</p>
@@ -773,7 +773,7 @@ export function createApp(ctx) {
 			else showLanding();
 		});
 		mount(shell("How to play", body));
-		announce("How to play IceTrumps. One-and-done is the default. Coldest swim and Faffing are lowest wins.");
+		announce("How to play IceTrumps. One-and-done is the default. Coldest swim, Post-swim shiver and Faffing are lowest wins.");
 	}
 
 	function showGallery() {

@@ -73,7 +73,7 @@
                            "label":  "Post-swim shiver",
                            "unit":  "/10",
                            "dp":  0,
-                           "direction":  "higher",
+                           "direction":  "lower",
                            "icon":  "shiver",
                            "slot":  "tile"
                        },
