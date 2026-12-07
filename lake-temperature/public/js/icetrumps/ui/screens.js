@@ -112,19 +112,17 @@ export function createApp(ctx) {
 		if (scrollToCards) requestAnimationFrame(() => scrollCardsIntoView());
 	}
 
-	function shell(title, body, { showSkip = false, tools = true, back = false } = {}) {
+	function shell(title, body, { showSkip = false, tools = true, back = false, help = true, settings = true } = {}) {
 		const wrap = document.createElement("div");
 		wrap.className = "it-shell";
 		wrap.innerHTML = `
 			<header class="it-bar">
 				${title ? `<p class="it-bar-title">${escapeHtml(title)}</p>` : ""}
 				<div class="it-bar-tools">
-					${back ? `<button type="button" class="it-btn it-btn-ghost it-back" data-action="back">Back</button>` : ""}
+					${back ? `<button type="button" class="it-btn it-btn-ghost it-back" data-action="back"><span class="it-back-mark" aria-hidden="true">←</span>Back</button>` : ""}
 					${showSkip ? `<button type="button" class="it-btn it-btn-ghost" data-action="skip" hidden>Skip</button>` : ""}
-					${tools ? `
-						<button type="button" class="it-btn it-btn-ghost" data-action="help" aria-label="Help">?</button>
-						<button type="button" class="it-btn it-btn-ghost" data-action="settings" aria-label="Settings">Settings</button>
-					` : ""}
+					${tools && help ? `<button type="button" class="it-btn it-btn-ghost" data-action="help" aria-label="Help">?</button>` : ""}
+					${tools && settings ? `<button type="button" class="it-btn it-btn-ghost" data-action="settings" aria-label="Settings">Settings</button>` : ""}
 				</div>
 			</header>
 			<div class="it-body"></div>
@@ -291,7 +289,7 @@ export function createApp(ctx) {
 			</div>
 			<div class="it-actions">
 				<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="deal">Deal</button>
-				<button type="button" class="it-btn it-btn-pill" data-go="back">Back</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="back"><span class="it-back-mark" aria-hidden="true">←</span>Back</button>
 				<button type="button" class="it-btn it-btn-pill" data-go="settings">Settings</button>
 			</div>
 		`;
@@ -778,7 +776,7 @@ export function createApp(ctx) {
 		body.querySelector(".it-rules-open").addEventListener("click", () => {
 			openImageLightbox(deck.rulesCard, "IceTrumps rules card");
 		});
-		mount(shell("", body, { back: true }));
+		mount(shell("", body, { back: true, help: false }));
 		announce("How to play IceTrumps. One-and-done is the default. Coldest swim, Post-swim shiver and Faffing are lowest wins.");
 	}
 
@@ -885,7 +883,7 @@ export function createApp(ctx) {
 			}
 			showLanding();
 		});
-		mount(shell("", body, { back: true }));
+		mount(shell("", body, { back: true, settings: false }));
 	}
 
 	function confirmLeave() {

@@ -73,6 +73,10 @@
 	margin-left: auto;
 }
 
+.it-back-mark {
+	margin-right: 0.3rem;
+}
+
 .it-bar > .it-btn,
 .it-bar-tools .it-btn {
 	min-height: 36px;
