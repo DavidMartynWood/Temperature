@@ -88,13 +88,26 @@ export function createApp(ctx) {
 		}
 	}
 
-	function mount(node, { scrollTo } = {}) {
+	function scrollCardsIntoView() {
+		const table = root.querySelector(".it-table");
+		if (!table) return;
+		const prompt = root.querySelector(".it-round .it-prompt");
+		const bar = root.querySelector(".it-nextbar:not([hidden])");
+		const anchor = bar ? table : prompt || table;
+		const water = document.querySelector(".water-bar")?.offsetHeight ?? 36;
+		const offset = water + (bar ? bar.offsetHeight + 8 : 0);
+		const top = anchor.getBoundingClientRect().top + window.scrollY - offset;
+		window.scrollTo({
+			top: Math.max(0, top),
+			behavior: prefs.reduceMotion ? "auto" : "smooth",
+		});
+	}
+
+	function mount(node, { scrollToCards = false } = {}) {
 		root.replaceChildren(node);
 		const focusable = [...root.querySelectorAll("[data-autofocus], button, .it-primary")].find((el) => !el.hidden);
 		focusable?.focus?.({ preventScroll: true });
-		if (scrollTo) {
-			root.querySelector(scrollTo)?.scrollIntoView({ block: "start" });
-		}
+		if (scrollToCards) requestAnimationFrame(() => scrollCardsIntoView());
 	}
 
 	function shell(title, body, { showSkip = false, tools = true } = {}) {
@@ -492,7 +505,7 @@ export function createApp(ctx) {
 			leave.addEventListener("click", () => confirmLeave());
 			body.append(leave);
 
-			mount(shell("Your round", body, { showSkip: false }), { scrollTo: ".it-round" });
+			mount(shell("Your round", body, { showSkip: false }), { scrollToCards: true });
 			const categoryButtons = [...root.querySelectorAll("button.it-stat")];
 			categoryButtons.forEach((btn, index) => {
 				btn.addEventListener("keydown", (event) => {
@@ -543,7 +556,7 @@ export function createApp(ctx) {
 			),
 		);
 		body.append(table);
-		mount(shell("Ice Warrior's turn", body, { showSkip: true }), { scrollTo: ".it-round" });
+		mount(shell("Ice Warrior's turn", body, { showSkip: true }), { scrollToCards: true });
 		announce(`Round ${state.round}. Your card is ${cardDisplayName(card)}. Ice Warrior is choosing.`);
 
 		const think = aiThinkTime(rng);
@@ -644,7 +657,7 @@ export function createApp(ctx) {
 		nextBar.append(nextBtn);
 		body.append(nextBar, table);
 
-		mount(shell("Reveal", body, { showSkip: true }), { scrollTo: ".it-round" });
+		mount(shell("Reveal", body, { showSkip: true }), { scrollToCards: true });
 		sound.flip();
 		requestAnimationFrame(() => inner.classList.add("is-flipped"));
 		await pause(prefs.reduceMotion ? 150 : 700);
@@ -656,6 +669,7 @@ export function createApp(ctx) {
 		else if (theyWin) verdict = "Ice Warrior wins";
 		nextBar.hidden = false;
 		banner.dataset.result = result.winner;
+		requestAnimationFrame(() => scrollCardsIntoView());
 		banner.innerHTML = `<strong>${verdict}</strong><span>${escapeHtml(result.category.label)}: you ${result.playerValue} · Ice Warrior ${result.computerValue}</span>`;
 		if (youWin) sound.win();
 		else if (theyWin) sound.lose();
