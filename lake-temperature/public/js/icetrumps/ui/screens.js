@@ -88,10 +88,13 @@ export function createApp(ctx) {
 		}
 	}
 
-	function mount(node) {
+	function mount(node, { scrollTo } = {}) {
 		root.replaceChildren(node);
-		const focusable = root.querySelector("[data-autofocus], .it-primary, button:not([hidden])");
-		focusable?.focus?.();
+		const focusable = [...root.querySelectorAll("[data-autofocus], button, .it-primary")].find((el) => !el.hidden);
+		focusable?.focus?.({ preventScroll: true });
+		if (scrollTo) {
+			root.querySelector(scrollTo)?.scrollIntoView({ block: "start" });
+		}
 	}
 
 	function shell(title, body, { showSkip = false, tools = true } = {}) {
@@ -111,6 +114,7 @@ export function createApp(ctx) {
 			<div class="it-body"></div>
 		`;
 		wrap.querySelector(".it-body").append(body);
+		if (!title && !showSkip && !tools) wrap.querySelector(".it-bar").remove();
 		wrap.addEventListener("click", (e) => {
 			const t = e.target.closest("[data-action]");
 			if (!t) return;
@@ -184,9 +188,10 @@ export function createApp(ctx) {
 				<h1 class="it-title">IceTrumps</h1>
 				<p class="it-lede">Play against the computer with the real swimmer cards. Phone-friendly, no sign-up.</p>
 				<div class="it-actions">
-					<button type="button" class="it-btn it-primary" data-autofocus data-go="setup">Play</button>
-					<button type="button" class="it-btn" data-go="gallery">Meet the cards</button>
-					<button type="button" class="it-btn it-btn-ghost" data-go="howto">How to play</button>
+					<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="setup">Play</button>
+					<button type="button" class="it-btn it-btn-pill" data-go="gallery">Meet the cards</button>
+					<button type="button" class="it-btn it-btn-pill" data-go="howto">How to play</button>
+					<button type="button" class="it-btn it-btn-pill" data-go="settings">Settings</button>
 				</div>
 				<p class="it-consent">Cards are shown with each member's permission. <button type="button" class="it-link" data-go="takedown">Take my card down</button></p>
 				<p class="it-record">Your record on this device: ${rec.wins} won · ${rec.losses} lost · ${rec.draws} even</p>
@@ -210,11 +215,12 @@ export function createApp(ctx) {
 			if (go === "setup") showSetup();
 			else if (go === "gallery") showGallery();
 			else if (go === "howto") showHowToPlay();
+			else if (go === "settings") showSettings();
 			else if (go === "takedown") showTakeDown();
 			else if (go === "resume") resumeGame(session);
 		});
 
-		mount(shell("", body, { tools: true }));
+		mount(shell("", body, { tools: false }));
 		announce("IceTrumps. Play against the computer, or meet the cards.");
 	}
 
@@ -265,14 +271,16 @@ export function createApp(ctx) {
 				<label class="it-toggle"><input type="checkbox" name="sound" ${prefs.sound ? "checked" : ""} /> Sound</label>
 			</div>
 			<div class="it-actions">
-				<button type="button" class="button" data-autofocus data-go="deal">Deal</button>
-				<button type="button" class="it-btn it-btn-ghost" data-go="back">Back</button>
+				<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="deal">Deal</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="back">Back</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="settings">Settings</button>
 			</div>
 		`;
 		body.addEventListener("click", async (e) => {
 			const t = e.target.closest("[data-go]");
 			if (!t) return;
 			if (t.dataset.go === "back") return showLanding();
+			if (t.dataset.go === "settings") return showSettings();
 			if (t.dataset.go === "deal") {
 				const mode = body.querySelector('input[name="mode"]:checked')?.value || MODE_ONE_AND_DONE;
 				const level = body.querySelector('input[name="level"]:checked')?.value || "swimmer";
@@ -290,7 +298,7 @@ export function createApp(ctx) {
 				startDeal();
 			}
 		});
-		mount(shell("", body));
+		mount(shell("", body, { tools: false }));
 		announce("Choose One-and-done or Classic, then a difficulty, then Deal.");
 	}
 
@@ -484,7 +492,7 @@ export function createApp(ctx) {
 			leave.addEventListener("click", () => confirmLeave());
 			body.append(leave);
 
-			mount(shell("Your round", body, { showSkip: false }));
+			mount(shell("Your round", body, { showSkip: false }), { scrollTo: ".it-round" });
 			const categoryButtons = [...root.querySelectorAll("button.it-stat")];
 			categoryButtons.forEach((btn, index) => {
 				btn.addEventListener("keydown", (event) => {
@@ -535,7 +543,7 @@ export function createApp(ctx) {
 			),
 		);
 		body.append(table);
-		mount(shell("Ice Warrior's turn", body, { showSkip: true }));
+		mount(shell("Ice Warrior's turn", body, { showSkip: true }), { scrollTo: ".it-round" });
 		announce(`Round ${state.round}. Your card is ${cardDisplayName(card)}. Ice Warrior is choosing.`);
 
 		const think = aiThinkTime(rng);
@@ -619,22 +627,24 @@ export function createApp(ctx) {
 		inner.append(back, oppCard);
 		oppWrap.append(inner);
 		table.append(seat(myCard, true), seat(oppWrap, false));
-		body.append(table);
+
+		const nextBar = document.createElement("div");
+		nextBar.className = "it-nextbar";
+		nextBar.hidden = true;
 
 		const banner = document.createElement("div");
 		banner.className = "it-banner";
-		banner.hidden = true;
-		body.append(banner);
+		nextBar.append(banner);
 
 		const nextBtn = document.createElement("button");
 		nextBtn.type = "button";
-		nextBtn.className = "it-btn it-primary";
+		nextBtn.className = "it-btn it-btn-pill it-primary";
 		nextBtn.dataset.autofocus = "true";
 		nextBtn.textContent = "Next round";
-		nextBtn.hidden = true;
-		body.append(nextBtn);
+		nextBar.append(nextBtn);
+		body.append(nextBar, table);
 
-		mount(shell("Reveal", body, { showSkip: true }));
+		mount(shell("Reveal", body, { showSkip: true }), { scrollTo: ".it-round" });
 		sound.flip();
 		requestAnimationFrame(() => inner.classList.add("is-flipped"));
 		await pause(prefs.reduceMotion ? 150 : 700);
@@ -644,7 +654,7 @@ export function createApp(ctx) {
 		let verdict = "Draw";
 		if (youWin) verdict = "You win";
 		else if (theyWin) verdict = "Ice Warrior wins";
-		banner.hidden = false;
+		nextBar.hidden = false;
 		banner.dataset.result = result.winner;
 		banner.innerHTML = `<strong>${verdict}</strong><span>${escapeHtml(result.category.label)}: you ${result.playerValue} · Ice Warrior ${result.computerValue}</span>`;
 		if (youWin) sound.win();
@@ -656,7 +666,6 @@ export function createApp(ctx) {
 			`${verdict} the round. Score piles: you ${counts.playerScore}, Ice Warrior ${counts.computerScore}.`,
 		);
 
-		nextBtn.hidden = false;
 		await new Promise((resolve) => {
 			let settled = false;
 			const done = () => {

@@ -79,6 +79,14 @@
 	font-size: 0.85rem;
 }
 
+.it-bar:not(:has(.it-bar-title)) .it-bar-tools {
+	margin-left: 0;
+}
+
+.it-round {
+	scroll-margin-top: 2.75rem;
+}
+
 .it-body {
 	min-height: 50vh;
 }
@@ -214,8 +222,24 @@
 	margin-top: 1.5rem;
 }
 
-.it-setup .button {
-	min-width: 7rem;
+.it-landing {
+	padding-top: 1.35rem;
+}
+
+.it-landing .it-title {
+	margin: 0.35rem 0 0.9rem;
+}
+
+.it-landing .it-lede {
+	max-width: none;
+	font-size: 1.2rem;
+	line-height: 1.5;
+	margin-bottom: 1.4rem;
+}
+
+.it-landing .it-actions {
+	gap: 0.75rem;
+	margin: 0 0 1.35rem;
 }
 
 .it-kicker {
@@ -282,6 +306,25 @@
 	background: transparent;
 }
 
+.it-btn-pill {
+	border-radius: 999px;
+	min-height: 2.75rem;
+	padding: 0.45rem 1.35rem;
+	font-weight: 700;
+}
+
+.it-actions .it-btn-pill:not(.it-primary),
+.it-nextbar .it-btn-pill:not(.it-primary) {
+	background: transparent;
+}
+
+.it-actions .it-btn-pill.it-primary,
+.it-nextbar .it-btn-pill.it-primary {
+	background: var(--accent);
+	color: var(--accent-contrast);
+	border-color: transparent;
+}
+
 .it-link {
 	background: none;
 	border: none;
@@ -297,6 +340,11 @@
 .it-resume {
 	font-size: 0.95rem;
 	opacity: 0.9;
+}
+
+.it-resume .it-btn {
+	border-radius: 999px;
+	font-weight: 700;
 }
 
 .it-fieldset {
@@ -430,8 +478,9 @@
 .it-table {
 	display: grid;
 	grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-	gap: 0.75rem;
+	gap: 1.25rem;
 	align-items: start;
+	scroll-margin-top: 2.75rem;
 }
 
 .it-table--compare {
@@ -443,7 +492,7 @@
 	.it-table,
 	.it-table--compare {
 		grid-template-columns: 1fr 1fr;
-		gap: 1.25rem;
+		gap: 2rem;
 	}
 }
 
@@ -697,6 +746,38 @@ button.it-stat:hover {
 
 .it-banner[data-result="computer"] {
 	background: color-mix(in srgb, var(--it-lose) 30%, transparent);
+}
+
+.it-nextbar {
+	position: sticky;
+	top: 2.25rem;
+	z-index: 8;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin: 0 0 0.75rem;
+	padding: 0.65rem 0;
+	background: var(--bg);
+	border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.it-nextbar .it-banner {
+	flex: 1;
+	margin: 0;
+}
+
+.it-nextbar .it-btn {
+	flex: 0 0 auto;
+}
+
+@media (max-width: 640px) {
+	.it-nextbar {
+		flex-wrap: wrap;
+	}
+	.it-nextbar .it-btn {
+		width: 100%;
+	}
 }
 
 .it-deal-stage {
