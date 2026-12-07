@@ -107,7 +107,9 @@ export function createApp(ctx) {
 		root.replaceChildren(node);
 		const focusable =
 			root.querySelector("[data-autofocus]:not([hidden])") ||
-			[...root.querySelectorAll("button, .it-primary")].find((el) => !el.hidden && !el.closest(".it-bar"));
+			[...root.querySelectorAll("button, .it-primary")].find(
+				(el) => !el.hidden && !el.closest(".it-bar") && !el.classList.contains("it-next-spacer"),
+			);
 		focusable?.focus?.({ preventScroll: true });
 		if (scrollToCards) requestAnimationFrame(() => scrollCardsIntoView());
 	}
@@ -180,6 +182,25 @@ export function createApp(ctx) {
 			</div>
 		`;
 		return el;
+	}
+
+	function makeTurnBar(text, { pulse = false } = {}) {
+		const bar = document.createElement("div");
+		bar.className = "it-nextbar";
+		const banner = document.createElement("div");
+		banner.className = "it-banner it-banner--plain";
+		const prompt = document.createElement("p");
+		prompt.className = pulse ? "it-prompt it-pulse" : "it-prompt";
+		prompt.textContent = text;
+		banner.append(prompt);
+		const button = document.createElement("button");
+		button.type = "button";
+		button.className = "it-btn it-btn-pill it-primary it-next-spacer";
+		button.tabIndex = -1;
+		button.setAttribute("aria-hidden", "true");
+		button.textContent = "Next round";
+		bar.append(banner, button);
+		return { bar, banner, prompt, button };
 	}
 
 	function seat(cardNode, you) {
@@ -472,10 +493,7 @@ export function createApp(ctx) {
 			const body = document.createElement("div");
 			body.className = "it-round";
 			body.append(statusBarEl(state));
-			const prompt = document.createElement("p");
-			prompt.className = "it-prompt";
-			prompt.textContent = "Your turn. Pick a category on your card.";
-			body.append(prompt);
+			body.append(makeTurnBar("Your turn. Pick a category on your card.").bar);
 
 			const table = document.createElement("div");
 			table.className = "it-table";
@@ -532,10 +550,8 @@ export function createApp(ctx) {
 		const body = document.createElement("div");
 		body.className = "it-round";
 		body.append(statusBarEl(state));
-		const prompt = document.createElement("p");
-		prompt.className = "it-prompt it-pulse";
-		prompt.textContent = "Ice Warrior's turn. They choose the category, not you.";
-		body.append(prompt);
+		const { bar: turnBar, prompt } = makeTurnBar("Ice Warrior's turn. They choose the category, not you.", { pulse: true });
+		body.append(turnBar);
 
 		const table = document.createElement("div");
 		table.className = "it-table";
@@ -597,11 +613,8 @@ export function createApp(ctx) {
 		body.className = "it-round";
 		body.append(statusBarEl(state));
 
-		const prompt = document.createElement("p");
-		prompt.className = "it-prompt";
 		const picker = state.chooser === "player" ? "You chose" : "Ice Warrior chose";
-		prompt.textContent = `${picker} ${result.category.label}.`;
-		body.append(prompt);
+		const { bar: nextBar, banner, button: nextBtn } = makeTurnBar(`${picker} ${result.category.label}.`);
 
 		const table = document.createElement("div");
 		table.className = "it-table it-table--compare";
@@ -645,20 +658,6 @@ export function createApp(ctx) {
 		oppWrap.append(inner);
 		table.append(seat(myCard, true), seat(oppWrap, false));
 
-		const nextBar = document.createElement("div");
-		nextBar.className = "it-nextbar";
-		nextBar.hidden = true;
-
-		const banner = document.createElement("div");
-		banner.className = "it-banner";
-		nextBar.append(banner);
-
-		const nextBtn = document.createElement("button");
-		nextBtn.type = "button";
-		nextBtn.className = "it-btn it-btn-pill it-primary";
-		nextBtn.dataset.autofocus = "true";
-		nextBtn.textContent = "Next round";
-		nextBar.append(nextBtn);
 		body.append(nextBar, table);
 
 		mount(shell("Reveal", body, { showSkip: true }), { scrollToCards: true });
@@ -671,10 +670,14 @@ export function createApp(ctx) {
 		let verdict = "Draw";
 		if (youWin) verdict = "You win";
 		else if (theyWin) verdict = "Ice Warrior wins";
-		nextBar.hidden = false;
+		banner.classList.remove("it-banner--plain");
 		banner.dataset.result = result.winner;
-		requestAnimationFrame(() => scrollCardsIntoView());
 		banner.innerHTML = `<strong>${verdict}</strong><span>${escapeHtml(result.category.label)}: you ${result.playerValue} · Ice Warrior ${result.computerValue}</span>`;
+		nextBtn.classList.remove("it-next-spacer");
+		nextBtn.removeAttribute("aria-hidden");
+		nextBtn.tabIndex = 0;
+		nextBtn.focus({ preventScroll: true });
+		requestAnimationFrame(() => scrollCardsIntoView());
 		if (youWin) sound.win();
 		else if (theyWin) sound.lose();
 		else sound.draw();
@@ -699,12 +702,14 @@ export function createApp(ctx) {
 
 		// Collect message
 		screen = "collect";
+		banner.className = "it-banner it-banner--plain";
+		delete banner.dataset.result;
 		if (draw) {
-			prompt.textContent = "Draw. Cards stay in the middle for the next winner.";
+			banner.textContent = "Draw. Cards stay in the middle for the next winner.";
 		} else if (state.mode === MODE_ONE_AND_DONE) {
-			prompt.textContent = youWin ? "Cards go to your score pile." : "Cards go to Ice Warrior's score pile.";
+			banner.textContent = youWin ? "Cards go to your score pile." : "Cards go to Ice Warrior's score pile.";
 		} else {
-			prompt.textContent = youWin ? "Cards go under your hand." : "Cards go under Ice Warrior's hand.";
+			banner.textContent = youWin ? "Cards go under your hand." : "Cards go under Ice Warrior's hand.";
 		}
 		await pause(450);
 	}
@@ -722,22 +727,38 @@ export function createApp(ctx) {
 		if (state.outcome === "player") headline = "You win";
 		else if (state.outcome === "computer") headline = "Ice Warrior wins";
 
-		let detail = "";
-		if (state.mode === MODE_ONE_AND_DONE) {
-			detail = `Score piles: you ${counts.playerScore}, Ice Warrior ${counts.computerScore}${counts.middle ? `, ${counts.middle} left in the middle` : ""}.`;
-		} else {
-			const roundsPlayed = Math.min(state.round - 1, CLASSIC_ROUND_CAP);
-			if (state.round > CLASSIC_ROUND_CAP) {
-				detail = `Time called at ${CLASSIC_ROUND_CAP} rounds. Hands: you ${counts.playerHand}–${counts.computerHand}.`;
-			} else {
-				detail = `Finished in ${roundsPlayed} rounds. Cards held: you ${counts.playerHand}, Ice Warrior ${counts.computerHand}.`;
-			}
+		const oneAndDone = state.mode === MODE_ONE_AND_DONE;
+		const youMain = oneAndDone ? counts.playerScore : counts.playerHand;
+		const themMain = oneAndDone ? counts.computerScore : counts.computerHand;
+		const scoreCaption = oneAndDone ? "cards won" : "cards held";
+		const youWin = state.outcome === "player";
+		const theyWin = state.outcome === "computer";
+		let note = "";
+		if (oneAndDone && counts.middle) {
+			note = `${counts.middle} left in the middle.`;
+		} else if (!oneAndDone && state.round > CLASSIC_ROUND_CAP) {
+			note = `Time called at ${CLASSIC_ROUND_CAP} rounds.`;
+		} else if (!oneAndDone) {
+			note = `Finished in ${Math.min(state.round - 1, CLASSIC_ROUND_CAP)} rounds.`;
 		}
 
 		body.innerHTML = `
+			<p class="it-kicker">Game over</p>
 			<h2 class="it-h2">${escapeHtml(headline)}</h2>
-			<p>${escapeHtml(detail)}</p>
-			<p class="it-record">Device record: ${rec.wins} won · ${rec.losses} lost · ${rec.draws} even</p>
+			<div class="it-scores">
+				<div class="it-score it-score--you${youWin ? " is-winner" : ""}">
+					<span>You</span>
+					<b class="it-score-num">${youMain}</b>
+					<span class="it-score-caption">${scoreCaption}</span>
+				</div>
+				<div class="it-score it-score--them${theyWin ? " is-winner" : ""}">
+					<span>Ice Warrior</span>
+					<b class="it-score-num">${themMain}</b>
+					<span class="it-score-caption">${scoreCaption}</span>
+				</div>
+			</div>
+			${note ? `<p class="it-over-note">${escapeHtml(note)}</p>` : ""}
+			<p class="it-record">On this device: ${rec.wins} won · ${rec.losses} lost · ${rec.draws} even</p>
 			<div class="it-actions">
 				<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="again">Play again</button>
 				<button type="button" class="it-btn it-btn-pill" data-go="gallery">Meet the cards</button>
@@ -751,9 +772,9 @@ export function createApp(ctx) {
 			else if (t.dataset.go === "gallery") showGallery();
 			else showLanding();
 		});
-		mount(shell("Game over", body));
+		mount(shell("", body, { tools: false }));
 		sound.over();
-		announce(`${headline}. ${detail}`);
+		announce(`${headline}. ${scoreCaption}: you ${youMain}, Ice Warrior ${themMain}.`);
 	}
 
 	function showHowToPlay() {

@@ -383,8 +383,28 @@
 	background: transparent;
 }
 
-.it-over p {
-	margin: 0.85rem 0 0;
+.it-over {
+	max-width: 32rem;
+}
+
+.it-over .it-h2 {
+	font-size: clamp(2.6rem, 9vw, 3.6rem);
+	margin: 0.2rem 0 1.1rem;
+}
+
+.it-over .it-scores {
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 0.75rem;
+}
+
+.it-over .is-winner {
+	border-color: var(--it-win);
+	background: color-mix(in srgb, var(--it-win) 16%, transparent);
+}
+
+.it-over-note,
+.it-over .it-record {
+	margin: 0.9rem 0 0;
 	line-height: 1.5;
 }
 
@@ -851,8 +871,24 @@ button.it-stat:hover {
 	border-radius: 10px;
 	display: flex;
 	flex-direction: column;
+	justify-content: center;
 	gap: 0.25rem;
+	min-height: 4.75rem;
 	background: color-mix(in srgb, var(--it-draw) 25%, transparent);
+}
+
+.it-banner--plain {
+	background: transparent;
+}
+
+.it-banner .it-prompt {
+	margin: 0;
+	min-height: 0;
+}
+
+.it-next-spacer {
+	visibility: hidden;
+	pointer-events: none;
 }
 
 .it-banner[data-result="player"] {
