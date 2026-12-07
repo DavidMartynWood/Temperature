@@ -1,18 +1,19 @@
 /**
- * Hybrid Option C card: CSS-cropped print art on top + HTML stats.
+ * Playable card: the printed PNG, with transparent hit areas over each stat.
+ * Positions are percentages of the 732×1181 print.
  */
 
 import { cardDisplayName } from "../deck.js";
 
-const ICONS = {
-	thermo: "❄",
-	distance: "↔",
-	calendar: "▣",
-	medal: "◆",
-	lifebuoy: "◎",
-	snow: "✦",
-	shiver: "≈",
-	clock: "◷",
+const HITS = {
+	coldest_swim: { top: 57.92, left: 4.92, width: 90.16, height: 3.98 },
+	longest_swim: { top: 61.98, left: 4.92, width: 90.16, height: 3.98 },
+	swims_season: { top: 66.05, left: 4.92, width: 90.16, height: 3.98 },
+	events: { top: 70.11, left: 4.92, width: 90.16, height: 3.98 },
+	volunteer: { top: 74.17, left: 4.92, width: 90.16, height: 3.98 },
+	never_too_cold: { top: 78.24, left: 4.92, width: 90.16, height: 3.98 },
+	shiver: { top: 83.15, left: 4.92, width: 44.13, height: 7.28 },
+	faff: { top: 83.15, left: 50.96, width: 43.99, height: 7.28 },
 };
 
 /**
@@ -39,13 +40,12 @@ export function renderCard(opts) {
 		selectedKey = null,
 		highlightKey = null,
 		highlightResult = null,
-		compact = false,
 		className = "",
 		onChoose,
 	} = opts;
 
 	const el = document.createElement("article");
-	el.className = `it-card ${compact ? "it-card--compact" : ""} ${className}`.trim();
+	el.className = `it-card ${className}`.trim();
 	el.dataset.face = face;
 
 	if (face === "back" || !card) {
@@ -55,138 +55,58 @@ export function renderCard(opts) {
 		return el;
 	}
 
+	el.classList.add("it-card--print");
 	const name = cardDisplayName(card);
 	const num = String(card.no).padStart(2, "0");
-	el.setAttribute("aria-label", `Card ${num}, ${name}`);
+	const label = card.alt || `Card ${num}, ${name}`;
+	el.setAttribute("aria-label", label);
 
-	const tableCats = categories.filter((c) => c.slot === "table");
-	const tileCats = categories.filter((c) => c.slot === "tile");
-
-	const top = document.createElement("div");
-	top.className = "it-card-top";
 	const img = document.createElement("img");
-	img.className = "it-card-top-img";
+	img.className = "it-card-print";
 	img.src = card.image;
-	img.alt = card.alt || `Card ${num}, ${name}`;
+	img.alt = label;
 	img.width = 732;
 	img.height = 1181;
 	img.decoding = "async";
-	top.appendChild(img);
+	el.append(img);
 
-	// Name, handle and info strip are in the printed photo band. On a short screen that
-	// band is cropped above the info strip, so those lines live behind the i button.
-	const meta = document.createElement("div");
-	meta.className = "it-card-meta";
-	meta.hidden = true;
-	meta.innerHTML = `
-		${card.nickname ? `<p class="it-card-nick">${escapeHtml(card.nickname)}</p>` : ""}
-		<p class="it-card-info">Since ${card.swimmingSince} · ${escapeHtml(card.homeWater || "")} · ${escapeHtml(card.swimsIn || "")}</p>
-	`;
-
-	const infoBtn = document.createElement("button");
-	infoBtn.type = "button";
-	infoBtn.className = "it-card-info-btn";
-	infoBtn.setAttribute("aria-label", "Show card details");
-	infoBtn.textContent = "i";
-	infoBtn.hidden = !compact;
-	infoBtn.addEventListener("click", (e) => {
-		e.stopPropagation();
-		const open = meta.hidden;
-		meta.hidden = !open;
-		fact.hidden = !open;
-		infoBtn.setAttribute("aria-expanded", String(open));
-	});
-
-	const stats = document.createElement("div");
-	stats.className = "it-card-stats";
-	stats.setAttribute("role", interactive ? "group" : undefined);
-
-	for (const cat of tableCats) {
-		stats.appendChild(
-			rowEl(cat, card, {
-				interactive,
-				selectedKey,
-				highlightKey,
-				highlightResult,
-				onChoose,
-			}),
-		);
+	for (const cat of categories) {
+		const box = HITS[cat.key];
+		if (!box) continue;
+		const value = card.display[cat.key] ?? "–";
+		const lowest = cat.direction === "lower";
+		const isHighlight = highlightKey === cat.key;
+		const isSelected = selectedKey === cat.key;
+		const hit = document.createElement(interactive ? "button" : "div");
+		if (interactive) hit.type = "button";
+		hit.className = [
+			"it-stat",
+			"it-hit",
+			isSelected ? "is-selected" : "",
+			isHighlight && highlightResult === "win" ? "is-win" : "",
+			isHighlight && highlightResult === "lose" ? "is-lose" : "",
+			isHighlight && highlightResult === "draw" ? "is-draw" : "",
+		]
+			.filter(Boolean)
+			.join(" ");
+		hit.dataset.category = cat.key;
+		hit.style.top = `${box.top}%`;
+		hit.style.left = `${box.left}%`;
+		hit.style.width = `${box.width}%`;
+		hit.style.height = `${box.height}%`;
+		const spoken = `${cat.label}, ${value}${cat.unit ? ` ${cat.unit}` : ""}${lowest ? ", lowest wins" : ""}`;
+		if (interactive) {
+			hit.setAttribute("aria-label", spoken);
+			hit.addEventListener("click", () => onChoose?.(cat.key));
+		} else if (isHighlight || isSelected) {
+			hit.setAttribute("aria-hidden", "true");
+		} else {
+			hit.hidden = true;
+		}
+		el.append(hit);
 	}
 
-	const tiles = document.createElement("div");
-	tiles.className = "it-card-tiles";
-	for (const cat of tileCats) {
-		tiles.appendChild(
-			rowEl(cat, card, {
-				interactive,
-				selectedKey,
-				highlightKey,
-				highlightResult,
-				onChoose,
-				tile: true,
-			}),
-		);
-	}
-
-	const fact = document.createElement("p");
-	fact.className = "it-card-fact";
-	fact.hidden = compact;
-	fact.textContent = card.fact || "";
-
-	const foot = document.createElement("p");
-	foot.className = "it-card-foot";
-	foot.textContent = "It's never too cold";
-
-	el.append(top, infoBtn, meta, stats, tiles, fact, foot);
 	return el;
-}
-
-function rowEl(cat, card, opts) {
-	const value = card.display[cat.key] ?? "–";
-	const lowest = cat.direction === "lower";
-	const isHighlight = opts.highlightKey === cat.key;
-	const isSelected = opts.selectedKey === cat.key;
-
-	const commonClass = [
-		"it-stat",
-		opts.tile ? "it-stat--tile" : "",
-		isSelected ? "is-selected" : "",
-		isHighlight && opts.highlightResult === "win" ? "is-win" : "",
-		isHighlight && opts.highlightResult === "lose" ? "is-lose" : "",
-		isHighlight && opts.highlightResult === "draw" ? "is-draw" : "",
-	]
-		.filter(Boolean)
-		.join(" ");
-
-	const icon = ICONS[cat.icon] || "•";
-	const label = `${escapeHtml(cat.label)}${lowest ? ' <span class="it-lowest">lowest wins</span>' : ""}`;
-	const unit = cat.unit ? `<span class="it-unit">${escapeHtml(cat.unit)}</span>` : "";
-
-	if (opts.interactive) {
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = commonClass;
-		btn.dataset.category = cat.key;
-		btn.innerHTML = `<span class="it-stat-icon" aria-hidden="true">${icon}</span><span class="it-stat-label">${label}</span><span class="it-stat-value">${escapeHtml(String(value))}${unit}</span>`;
-		btn.addEventListener("click", () => opts.onChoose?.(cat.key));
-		return btn;
-	}
-
-	const row = document.createElement("div");
-	row.className = commonClass;
-	row.dataset.category = cat.key;
-	row.innerHTML = `<span class="it-stat-icon" aria-hidden="true">${icon}</span><span class="it-stat-label">${label}</span><span class="it-stat-value">${escapeHtml(String(value))}${unit}</span>`;
-	if (isHighlight) {
-		const mark = document.createElement("span");
-		mark.className = "it-stat-mark";
-		mark.setAttribute("aria-hidden", "true");
-		mark.textContent =
-			opts.highlightResult === "win" ? "✓" : opts.highlightResult === "lose" ? "✗" : "=";
-		const value = row.querySelector(".it-stat-value");
-		if (value) value.prepend(mark);
-		else row.appendChild(mark);
-	}
-	return row;
 }
 
 export function escapeHtml(s) {

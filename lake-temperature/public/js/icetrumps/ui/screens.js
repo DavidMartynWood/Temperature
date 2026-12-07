@@ -208,7 +208,9 @@ export function createApp(ctx) {
 				</div>
 				<p class="it-consent">Cards are shown with each member's permission. <button type="button" class="it-link" data-go="takedown">Take my card down</button></p>
 				<p class="it-record">Your record on this device: ${rec.wins} won · ${rec.losses} lost · ${rec.draws} even</p>
-				<p><a class="it-link" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a></p>
+				<p class="it-actions">
+					<a class="it-btn it-btn-pill" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a>
+				</p>
 			</div>
 		`;
 
@@ -765,21 +767,26 @@ export function createApp(ctx) {
 				<li>Ties go to a middle pile; the same player chooses again. The next winner takes the middle too.</li>
 			</ol>
 			<p>Post-swim shiver and Faffing are self-scored and playful, not measured.</p>
-			<p><img src="${deck.rulesCard}" alt="Printed IceTrumps rules card" class="it-rules-img" width="366" height="590" /></p>
+			<button type="button" class="it-rules-open" aria-label="Enlarge the rules card">
+				<img src="${deck.rulesCard}" alt="" class="it-rules-img" width="366" height="590" />
+			</button>
 			<button type="button" class="it-btn it-primary" data-autofocus data-go="back">Back</button>
 		`;
+		body.querySelector(".it-rules-open").addEventListener("click", () => {
+			openImageLightbox(deck.rulesCard, "IceTrumps rules card");
+		});
 		body.querySelector("[data-go=back]").addEventListener("click", () => {
 			if (screen === "landing" || !state) showLanding();
 			else showLanding();
 		});
-		mount(shell("How to play", body));
+		mount(shell("", body));
 		announce("How to play IceTrumps. One-and-done is the default. Coldest swim, Post-swim shiver and Faffing are lowest wins.");
 	}
 
 	function showGallery() {
 		const body = document.createElement("div");
 		body.className = "it-gallery";
-		body.innerHTML = `<h2 class="it-h2">Meet the cards</h2><p class="it-lede">Tap a card to enlarge. <a class="it-link" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a></p>`;
+		body.innerHTML = `<h2 class="it-h2">Meet the cards</h2><p class="it-lede">Tap a card to enlarge.</p><p class="it-actions"><a class="it-btn it-btn-pill" href="${CARD_FORM_URL}" target="_blank" rel="noopener noreferrer">Get your own card</a></p>`;
 		const grid = document.createElement("div");
 		grid.className = "it-gallery-grid";
 		for (const card of deck.cards) {
@@ -788,7 +795,7 @@ export function createApp(ctx) {
 			btn.className = "it-gallery-item";
 			btn.setAttribute("aria-label", card.alt || cardDisplayName(card));
 			btn.innerHTML = `<img src="${card.image}" alt="" loading="lazy" width="180" height="290" />`;
-			btn.addEventListener("click", () => openLightbox(card));
+			btn.addEventListener("click", () => openImageLightbox(card.image, card.alt || cardDisplayName(card)));
 			grid.append(btn);
 		}
 		body.append(grid);
@@ -798,28 +805,25 @@ export function createApp(ctx) {
 		back.textContent = "Back";
 		back.addEventListener("click", () => showLanding());
 		body.append(back);
-		mount(shell("Meet the cards", body));
+		mount(shell("", body));
 		announce(`Meet the cards. ${deck.cards.length} cards in the ${deck.season} deck.`);
 	}
 
-	function openLightbox(card) {
+	function openImageLightbox(src, label) {
 		const overlay = document.createElement("div");
 		overlay.className = "it-lightbox";
 		overlay.setAttribute("role", "dialog");
 		overlay.setAttribute("aria-modal", "true");
-		overlay.setAttribute("aria-label", cardDisplayName(card));
+		overlay.setAttribute("aria-label", label);
+		const img = document.createElement("img");
+		img.className = "it-lightbox-img";
+		img.src = src;
+		img.alt = label;
 		const close = document.createElement("button");
 		close.type = "button";
 		close.className = "it-btn it-primary";
 		close.textContent = "Close";
-		close.dataset.autofocus = "true";
-		const cardEl = renderCard({
-			card,
-			categories: deck.categories,
-			backUrl: deck.back,
-			className: "it-card--lightbox",
-		});
-		overlay.append(cardEl, close);
+		overlay.append(img, close);
 		const onKey = (e) => {
 			if (e.key === "Escape") cleanup();
 		};
@@ -846,7 +850,7 @@ export function createApp(ctx) {
 			<button type="button" class="it-btn it-primary" data-autofocus data-go="back">Back</button>
 		`;
 		body.querySelector("[data-go=back]").addEventListener("click", () => showLanding());
-		mount(shell("Take my card down", body));
+		mount(shell("", body));
 	}
 
 	function showSettings() {
@@ -891,7 +895,7 @@ export function createApp(ctx) {
 			}
 			showLanding();
 		});
-		mount(shell("Settings", body));
+		mount(shell("", body));
 	}
 
 	function confirmLeave() {
