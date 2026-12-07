@@ -105,18 +105,21 @@ export function createApp(ctx) {
 
 	function mount(node, { scrollToCards = false } = {}) {
 		root.replaceChildren(node);
-		const focusable = [...root.querySelectorAll("[data-autofocus], button, .it-primary")].find((el) => !el.hidden);
+		const focusable =
+			root.querySelector("[data-autofocus]:not([hidden])") ||
+			[...root.querySelectorAll("button, .it-primary")].find((el) => !el.hidden && !el.closest(".it-bar"));
 		focusable?.focus?.({ preventScroll: true });
 		if (scrollToCards) requestAnimationFrame(() => scrollCardsIntoView());
 	}
 
-	function shell(title, body, { showSkip = false, tools = true } = {}) {
+	function shell(title, body, { showSkip = false, tools = true, back = false } = {}) {
 		const wrap = document.createElement("div");
 		wrap.className = "it-shell";
 		wrap.innerHTML = `
 			<header class="it-bar">
 				${title ? `<p class="it-bar-title">${escapeHtml(title)}</p>` : ""}
 				<div class="it-bar-tools">
+					${back ? `<button type="button" class="it-btn it-btn-ghost it-back" data-action="back">Back</button>` : ""}
 					${showSkip ? `<button type="button" class="it-btn it-btn-ghost" data-action="skip" hidden>Skip</button>` : ""}
 					${tools ? `
 						<button type="button" class="it-btn it-btn-ghost" data-action="help" aria-label="Help">?</button>
@@ -127,12 +130,13 @@ export function createApp(ctx) {
 			<div class="it-body"></div>
 		`;
 		wrap.querySelector(".it-body").append(body);
-		if (!title && !showSkip && !tools) wrap.querySelector(".it-bar").remove();
+		if (!title && !showSkip && !tools && !back) wrap.querySelector(".it-bar").remove();
 		wrap.addEventListener("click", (e) => {
 			const t = e.target.closest("[data-action]");
 			if (!t) return;
 			const action = t.dataset.action;
 			if (action === "skip") skipFn?.();
+			if (action === "back") showLanding();
 			if (action === "help") showHowToPlay();
 			if (action === "settings") showSettings();
 			if (action === "leave") confirmLeave();
@@ -770,16 +774,11 @@ export function createApp(ctx) {
 			<button type="button" class="it-rules-open" aria-label="Enlarge the rules card">
 				<img src="${deck.rulesCard}" alt="" class="it-rules-img" width="366" height="590" />
 			</button>
-			<button type="button" class="it-btn it-primary" data-autofocus data-go="back">Back</button>
 		`;
 		body.querySelector(".it-rules-open").addEventListener("click", () => {
 			openImageLightbox(deck.rulesCard, "IceTrumps rules card");
 		});
-		body.querySelector("[data-go=back]").addEventListener("click", () => {
-			if (screen === "landing" || !state) showLanding();
-			else showLanding();
-		});
-		mount(shell("", body));
+		mount(shell("", body, { back: true }));
 		announce("How to play IceTrumps. One-and-done is the default. Coldest swim, Post-swim shiver and Faffing are lowest wins.");
 	}
 
@@ -799,13 +798,7 @@ export function createApp(ctx) {
 			grid.append(btn);
 		}
 		body.append(grid);
-		const back = document.createElement("button");
-		back.type = "button";
-		back.className = "it-btn";
-		back.textContent = "Back";
-		back.addEventListener("click", () => showLanding());
-		body.append(back);
-		mount(shell("", body));
+		mount(shell("", body, { back: true }));
 		announce(`Meet the cards. ${deck.cards.length} cards in the ${deck.season} deck.`);
 	}
 
@@ -847,10 +840,8 @@ export function createApp(ctx) {
 			<h2 class="it-h2">Take my card down</h2>
 			<p>If you want your card removed from the website game, email <a href="mailto:hello@icewarriors.org.uk">hello@icewarriors.org.uk</a>. No reason needed. We aim to respond within a few days.</p>
 			<p>Removing a card from the live site is quick. Copies may still exist in public git history or screenshots others have taken.</p>
-			<button type="button" class="it-btn it-primary" data-autofocus data-go="back">Back</button>
 		`;
-		body.querySelector("[data-go=back]").addEventListener("click", () => showLanding());
-		mount(shell("", body));
+		mount(shell("", body, { back: true }));
 	}
 
 	function showSettings() {
@@ -863,9 +854,8 @@ export function createApp(ctx) {
 			<label class="it-check"><input type="checkbox" name="quickMode" ${prefs.quickMode ? "checked" : ""} /> Quick mode (shorter animations)</label>
 			<label class="it-check"><input type="checkbox" name="autoAdvance" ${prefs.autoAdvance ? "checked" : ""} /> Auto-advance after compare</label>
 			<div class="it-actions">
-				<button type="button" class="it-btn it-primary" data-autofocus data-go="save">Save</button>
-				<button type="button" class="it-btn" data-go="clear">Clear my data</button>
-				<button type="button" class="it-btn it-btn-ghost" data-go="back">Back</button>
+				<button type="button" class="it-btn it-btn-pill it-primary" data-autofocus data-go="save">Save</button>
+				<button type="button" class="it-btn it-btn-pill" data-go="clear">Clear my data</button>
 			</div>
 		`;
 		body.addEventListener("click", async (e) => {
@@ -895,7 +885,7 @@ export function createApp(ctx) {
 			}
 			showLanding();
 		});
-		mount(shell("", body));
+		mount(shell("", body, { back: true }));
 	}
 
 	function confirmLeave() {

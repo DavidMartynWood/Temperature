@@ -73,6 +73,7 @@
 	margin-left: auto;
 }
 
+.it-bar > .it-btn,
 .it-bar-tools .it-btn {
 	min-height: 36px;
 	padding: 0.25rem 0.7rem;
@@ -219,6 +220,7 @@
 }
 
 .it-setup .it-actions {
+	gap: 0.75rem;
 	margin-top: 1.5rem;
 }
 
@@ -240,6 +242,28 @@
 .it-landing .it-actions {
 	gap: 0.75rem;
 	margin: 0 0 1.35rem;
+}
+
+.it-landing .it-consent,
+.it-landing .it-record,
+.it-landing .it-resume {
+	line-height: 1.5;
+}
+
+.it-landing .it-resume {
+	margin: 0 0 1.15rem;
+}
+
+.it-landing .it-consent {
+	margin: 0.25rem 0 0;
+}
+
+.it-landing .it-record {
+	margin: 0.85rem 0 0;
+}
+
+.it-landing .it-record + .it-actions {
+	margin: 1.15rem 0 0;
 }
 
 .it-kicker {
@@ -1049,13 +1073,19 @@ button.it-stat:hover {
 	max-width: 40rem;
 }
 
+.it-prose p,
+.it-prose ol {
+	margin: 0 0 0.95rem;
+}
+
 .it-prose ol {
 	padding-left: 1.2rem;
 }
 
 .it-rules-open {
-	display: inline-block;
-	margin: 0.25rem 0 0;
+	display: block;
+	width: fit-content;
+	margin: 0.4rem 0 0;
 	padding: 0;
 	border: none;
 	background: none;
