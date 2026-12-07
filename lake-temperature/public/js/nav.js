@@ -4,6 +4,7 @@ const pages = [
 	{ href: "/about", label: "About" },
 	{ href: "/team", label: "Meet the team" },
 	{ href: "/events", label: "Events" },
+	{ href: "/icetrumps", label: "IceTrumps" },
 	{ href: "/partners", label: "Partners" },
 	{ href: "https://shop.icewarriors.org.uk", label: "Shop", external: true },
 	{ href: "/install", label: "Install app" },
