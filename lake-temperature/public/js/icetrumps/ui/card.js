@@ -182,7 +182,9 @@ function rowEl(cat, card, opts) {
 		mark.setAttribute("aria-hidden", "true");
 		mark.textContent =
 			opts.highlightResult === "win" ? "✓" : opts.highlightResult === "lose" ? "✗" : "=";
-		row.appendChild(mark);
+		const value = row.querySelector(".it-stat-value");
+		if (value) value.prepend(mark);
+		else row.appendChild(mark);
 	}
 	return row;
 }

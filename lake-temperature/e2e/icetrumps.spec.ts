@@ -53,7 +53,7 @@ test.describe("IceTrumps", () => {
 		// With reduced motion the computer may already have played into reveal.
 		await expect(
 			page
-				.getByText(/Your choice|Ice Warrior is choosing|Ice Warrior picks|Comparing|You win|Ice Warrior wins|Draw/i)
+				.getByText(/Your turn|Ice Warrior's turn|Ice Warrior picks|Ice Warrior chose|You chose|You win|Ice Warrior wins|Draw/i)
 				.first(),
 		).toBeVisible({ timeout: 15_000 });
 

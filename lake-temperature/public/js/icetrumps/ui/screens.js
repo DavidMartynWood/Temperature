@@ -98,7 +98,7 @@ export function createApp(ctx) {
 		wrap.className = "it-shell";
 		wrap.innerHTML = `
 			<header class="it-bar">
-				<p class="it-bar-title">${escapeHtml(title)}</p>
+				${title ? `<p class="it-bar-title">${escapeHtml(title)}</p>` : ""}
 				<div class="it-bar-tools">
 					${showSkip ? `<button type="button" class="it-btn it-btn-ghost" data-action="skip" hidden>Skip</button>` : ""}
 					${tools ? `
@@ -130,13 +130,46 @@ export function createApp(ctx) {
 			st.mode === MODE_ONE_AND_DONE
 				? `Round ${Math.min(st.round, 9)} of 9`
 				: `Round ${st.round}${st.round <= CLASSIC_ROUND_CAP ? ` of ${CLASSIC_ROUND_CAP}` : ""}`;
+		const oneAndDone = st.mode === MODE_ONE_AND_DONE;
+		const youMain = oneAndDone ? c.playerScore : c.playerHand;
+		const themMain = oneAndDone ? c.computerScore : c.computerHand;
+		const youSub = oneAndDone ? `${c.playerHand} still to play` : "cards in hand";
+		const themSub = oneAndDone ? `${c.computerHand} still to play` : "cards in hand";
+		const scoreCaption = oneAndDone ? "cards won" : "cards held";
+		const toss =
+			st.firstChooser === "player" ? "You went first" : "Ice Warrior went first";
 		el.innerHTML = `
-			<span>${roundLabel}</span>
-			<span>You hand ${c.playerHand}${st.mode === MODE_ONE_AND_DONE ? ` · score ${c.playerScore}` : ""}</span>
-			<span>Ice Warrior hand ${c.computerHand}${st.mode === MODE_ONE_AND_DONE ? ` · score ${c.computerScore}` : ""}</span>
-			${c.middle ? `<span>Middle ${c.middle}</span>` : ""}
+			<div class="it-status-top">
+				<p class="it-round-label">${roundLabel}</p>
+				<p class="it-toss">${toss}</p>
+			</div>
+			<div class="it-scores">
+				<div class="it-score it-score--you">
+					<span>You</span>
+					<b class="it-score-num">${youMain}</b>
+					<span class="it-score-caption">${scoreCaption}</span>
+					<span class="it-score-sub">${youSub}</span>
+				</div>
+				<div class="it-score it-score--them">
+					<span>Ice Warrior</span>
+					<b class="it-score-num">${themMain}</b>
+					<span class="it-score-caption">${scoreCaption}</span>
+					<span class="it-score-sub">${themSub}</span>
+				</div>
+				${c.middle ? `<div class="it-score it-score--middle"><span>In the middle</span><b class="it-score-num">${c.middle}</b></div>` : ""}
+			</div>
 		`;
 		return el;
+	}
+
+	function seat(cardNode, you) {
+		const wrap = document.createElement("div");
+		wrap.className = you ? "it-seat it-seat--you" : "it-seat it-seat--them";
+		const tag = document.createElement("p");
+		tag.className = "it-seat-label";
+		tag.textContent = you ? "Your card" : "Ice Warrior's card";
+		wrap.append(tag, cardNode);
+		return wrap;
 	}
 
 	function showLanding() {
@@ -190,21 +223,48 @@ export function createApp(ctx) {
 		body.className = "it-setup stack";
 		body.innerHTML = `
 			<h2 class="it-h2">Choose mode and opponent</h2>
-			<fieldset class="it-fieldset">
+			<p class="it-lede">A coin toss decides who picks the first category.</p>
+			<fieldset class="it-choice-set">
 				<legend>Mode</legend>
-				<label class="it-radio"><input type="radio" name="mode" value="one-and-done" ${prefs.mode !== MODE_CLASSIC ? "checked" : ""} /> <span><strong>One-and-done</strong> (default) — 9 rounds, each card once</span></label>
-				<label class="it-radio"><input type="radio" name="mode" value="classic" ${prefs.mode === MODE_CLASSIC ? "checked" : ""} /> <span><strong>Classic</strong> — play until one player has every card; 40-round cap</span></label>
+				<div class="it-choice-grid it-choice-grid--2">
+					<label class="it-choice">
+						<input type="radio" name="mode" value="one-and-done" ${prefs.mode !== MODE_CLASSIC ? "checked" : ""} />
+						<span class="it-choice-name">One-and-done</span>
+						<span class="it-choice-note">Default. Nine rounds, and each card is played once.</span>
+					</label>
+					<label class="it-choice">
+						<input type="radio" name="mode" value="classic" ${prefs.mode === MODE_CLASSIC ? "checked" : ""} />
+						<span class="it-choice-name">Classic</span>
+						<span class="it-choice-note">Play until one player has every card. Stops at 40 rounds.</span>
+					</label>
+				</div>
 			</fieldset>
-			<fieldset class="it-fieldset">
+			<fieldset class="it-choice-set">
 				<legend>Difficulty</legend>
-				<label class="it-radio"><input type="radio" name="level" value="paddler" ${prefs.level === "paddler" ? "checked" : ""} /> <span><strong>Paddler</strong> — friendly, sometimes dull picks</span></label>
-				<label class="it-radio"><input type="radio" name="level" value="swimmer" ${prefs.level === "swimmer" || !prefs.level ? "checked" : ""} /> <span><strong>Swimmer</strong> — a fair fight</span></label>
-				<label class="it-radio"><input type="radio" name="level" value="ice-warrior" ${prefs.level === "ice-warrior" ? "checked" : ""} /> <span><strong>Ice Warrior</strong> — knows the deck</span></label>
+				<div class="it-choice-grid it-choice-grid--3">
+					<label class="it-choice">
+						<input type="radio" name="level" value="paddler" ${prefs.level === "paddler" ? "checked" : ""} />
+						<span class="it-choice-name">Paddler</span>
+						<span class="it-choice-note">Friendly. Sometimes a dull pick.</span>
+					</label>
+					<label class="it-choice">
+						<input type="radio" name="level" value="swimmer" ${prefs.level === "swimmer" || !prefs.level ? "checked" : ""} />
+						<span class="it-choice-name">Swimmer</span>
+						<span class="it-choice-note">A fair fight for a casual game.</span>
+					</label>
+					<label class="it-choice">
+						<input type="radio" name="level" value="ice-warrior" ${prefs.level === "ice-warrior" ? "checked" : ""} />
+						<span class="it-choice-name">Ice Warrior</span>
+						<span class="it-choice-note">Knows the deck and plays the best category.</span>
+					</label>
+				</div>
 			</fieldset>
-			<label class="it-check"><input type="checkbox" name="reduceMotion" ${prefs.reduceMotion ? "checked" : ""} /> Reduce motion</label>
-			<label class="it-check"><input type="checkbox" name="sound" ${prefs.sound ? "checked" : ""} /> Sound</label>
+			<div class="it-toggles">
+				<label class="it-toggle"><input type="checkbox" name="reduceMotion" ${prefs.reduceMotion ? "checked" : ""} /> Reduce motion</label>
+				<label class="it-toggle"><input type="checkbox" name="sound" ${prefs.sound ? "checked" : ""} /> Sound</label>
+			</div>
 			<div class="it-actions">
-				<button type="button" class="it-btn it-primary" data-autofocus data-go="deal">Deal</button>
+				<button type="button" class="button" data-autofocus data-go="deal">Deal</button>
 				<button type="button" class="it-btn it-btn-ghost" data-go="back">Back</button>
 			</div>
 		`;
@@ -229,7 +289,7 @@ export function createApp(ctx) {
 				startDeal();
 			}
 		});
-		mount(shell("New game", body));
+		mount(shell("", body));
 		announce("Choose One-and-done or Classic, then a difficulty, then Deal.");
 	}
 
@@ -378,7 +438,7 @@ export function createApp(ctx) {
 			body.append(statusBarEl(state));
 			const prompt = document.createElement("p");
 			prompt.className = "it-prompt";
-			prompt.textContent = "Your choice — pick a category";
+			prompt.textContent = "Your turn. Pick a category on your card.";
 			body.append(prompt);
 
 			const table = document.createElement("div");
@@ -403,7 +463,7 @@ export function createApp(ctx) {
 					resolve();
 				},
 			});
-			table.append(opp, mine);
+			table.append(seat(opp, false), seat(mine, true));
 			body.append(table);
 
 			const leave = document.createElement("button");
@@ -438,26 +498,30 @@ export function createApp(ctx) {
 		body.append(statusBarEl(state));
 		const prompt = document.createElement("p");
 		prompt.className = "it-prompt it-pulse";
-		prompt.textContent = "Ice Warrior is choosing…";
+		prompt.textContent = "Ice Warrior's turn. They choose the category, not you.";
 		body.append(prompt);
 
 		const table = document.createElement("div");
 		table.className = "it-table";
+		const yours = renderCard({
+			card,
+			categories: deck.categories,
+			backUrl: deck.back,
+			compact,
+			className: "it-card--hero",
+		});
 		table.append(
-			renderCard({
-				card: null,
-				categories: deck.categories,
-				backUrl: deck.back,
-				face: "back",
-				className: "it-card--small",
-			}),
-			renderCard({
-				card,
-				categories: deck.categories,
-				backUrl: deck.back,
-				compact,
-				className: "it-card--hero",
-			}),
+			seat(
+				renderCard({
+					card: null,
+					categories: deck.categories,
+					backUrl: deck.back,
+					face: "back",
+					className: "it-card--small",
+				}),
+				false,
+			),
+			seat(yours, true),
 		);
 		body.append(table);
 		mount(shell("Ice Warrior's turn", body, { showSkip: true }));
@@ -471,11 +535,12 @@ export function createApp(ctx) {
 		const cat = deck.categories.find((c) => c.key === key);
 		const lowest = cat.direction === "lower" ? ", lowest wins" : "";
 		prompt.classList.remove("it-pulse");
-		prompt.textContent = `Ice Warrior picks ${cat.label}${lowest}`;
+		prompt.textContent = `Ice Warrior picks ${cat.label}${lowest} on their card.`;
 		announce(prompt.textContent);
 
-		// Highlight on player's card
-		table.replaceChild(
+		const yourSeat = table.querySelector(".it-seat--you");
+		yourSeat.replaceChildren(
+			yourSeat.querySelector(".it-seat-label"),
 			renderCard({
 				card,
 				categories: deck.categories,
@@ -484,7 +549,6 @@ export function createApp(ctx) {
 				selectedKey: key,
 				className: "it-card--hero",
 			}),
-			table.children[1],
 		);
 		await pause(600);
 		state = applyChoice(state, key);
@@ -499,7 +563,8 @@ export function createApp(ctx) {
 
 		const prompt = document.createElement("p");
 		prompt.className = "it-prompt";
-		prompt.textContent = `Comparing ${result.category.label}…`;
+		const picker = state.chooser === "player" ? "You chose" : "Ice Warrior chose";
+		prompt.textContent = `${picker} ${result.category.label}.`;
 		body.append(prompt);
 
 		const table = document.createElement("div");
@@ -542,7 +607,7 @@ export function createApp(ctx) {
 		oppCard.setAttribute("aria-hidden", "true");
 		inner.append(back, oppCard);
 		oppWrap.append(inner);
-		table.append(oppWrap, myCard);
+		table.append(seat(oppWrap, false), seat(myCard, true));
 		body.append(table);
 
 		const banner = document.createElement("div");
