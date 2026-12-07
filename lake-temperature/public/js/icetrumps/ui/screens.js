@@ -54,6 +54,7 @@ export function createApp(ctx) {
 		const scale = prefs.reduceMotion ? 0 : prefs.quickMode ? 0.5 : 1;
 		root.style.setProperty("--it-flight", scale === 0 ? "1ms" : `${Math.round(450 * scale)}ms`);
 		root.style.setProperty("--it-flip", scale === 0 ? "1ms" : `${Math.round(700 * scale)}ms`);
+		root.style.setProperty("--it-toss", scale === 0 ? "1ms" : `${Math.round(1400 * scale)}ms`);
 	}
 	syncMotion();
 
@@ -137,7 +138,7 @@ export function createApp(ctx) {
 		const themSub = oneAndDone ? `${c.computerHand} still to play` : "cards in hand";
 		const scoreCaption = oneAndDone ? "cards won" : "cards held";
 		const toss =
-			st.firstChooser === "player" ? "You went first" : "Ice Warrior went first";
+			st.firstChooser === "player" ? "You go first" : "Ice Warrior goes first";
 		el.innerHTML = `
 			<div class="it-status-top">
 				<p class="it-round-label">${roundLabel}</p>
@@ -213,7 +214,7 @@ export function createApp(ctx) {
 			else if (go === "resume") resumeGame(session);
 		});
 
-		mount(shell("IceTrumps", body, { tools: true }));
+		mount(shell("", body, { tools: true }));
 		announce("IceTrumps. Play against the computer, or meet the cards.");
 	}
 
@@ -332,11 +333,19 @@ export function createApp(ctx) {
 		body.innerHTML = `
 			<p class="it-prompt" data-role="prompt">Dealing…</p>
 			<div class="it-deal-stage">
-				<div class="it-stack it-stack-computer" data-count="0"><span>Ice Warrior</span></div>
-				<div class="it-deck-centre"><img src="${deck.back}" alt="" width="120" height="194" /></div>
 				<div class="it-stack it-stack-player" data-count="0"><span>You</span></div>
+				<div class="it-deck-centre"><img src="${deck.back}" alt="" width="120" height="194" /></div>
+				<div class="it-stack it-stack-computer" data-count="0"><span>Ice Warrior</span></div>
 			</div>
-			<p class="it-coin" hidden></p>
+			<div class="it-cointoss" hidden>
+				<div class="it-coin-spin" aria-hidden="true">
+					<div class="it-coin-inner">
+						<span class="it-coin-face it-coin-face--you">You</span>
+						<span class="it-coin-face it-coin-face--them">Ice Warrior</span>
+					</div>
+				</div>
+				<p class="it-cointoss-result"></p>
+			</div>
 		`;
 		mount(shell("The deal", body, { showSkip: true }));
 
@@ -374,14 +383,16 @@ export function createApp(ctx) {
 		playerStack.dataset.count = String(state.playerHand.length);
 		computerStack.dataset.count = String(state.computerHand.length);
 
-		const coin = body.querySelector(".it-coin");
-		coin.hidden = false;
-		coin.innerHTML = `<span class="it-coin-token" aria-hidden="true">❄</span> ${
-			state.firstChooser === "player" ? "Coin toss: you choose first" : "Coin toss: Ice Warrior chooses first"
-		}`;
-		requestAnimationFrame(() => coin.querySelector(".it-coin-token")?.classList.add("is-landed"));
-		await pause(800);
-		announce(state.firstChooser === "player" ? "Coin toss: you choose first" : "Coin toss: Ice Warrior chooses first");
+		const youFirst = state.firstChooser === "player";
+		const goesFirst = youFirst ? "You go first" : "Ice Warrior goes first";
+		const toss = body.querySelector(".it-cointoss");
+		toss.hidden = false;
+		toss.classList.add(youFirst ? "is-you" : "is-them");
+		toss.querySelector(".it-cointoss-result").textContent = goesFirst;
+		const prompt = body.querySelector("[data-role=prompt]");
+		if (prompt) prompt.textContent = "Coin toss";
+		announce(goesFirst);
+		await pause(2200);
 
 		state.phase = "choosing";
 		persist();
@@ -463,7 +474,7 @@ export function createApp(ctx) {
 					resolve();
 				},
 			});
-			table.append(seat(opp, false), seat(mine, true));
+			table.append(seat(mine, true), seat(opp, false));
 			body.append(table);
 
 			const leave = document.createElement("button");
@@ -511,6 +522,7 @@ export function createApp(ctx) {
 			className: "it-card--hero",
 		});
 		table.append(
+			seat(yours, true),
 			seat(
 				renderCard({
 					card: null,
@@ -521,7 +533,6 @@ export function createApp(ctx) {
 				}),
 				false,
 			),
-			seat(yours, true),
 		);
 		body.append(table);
 		mount(shell("Ice Warrior's turn", body, { showSkip: true }));
@@ -607,7 +618,7 @@ export function createApp(ctx) {
 		oppCard.setAttribute("aria-hidden", "true");
 		inner.append(back, oppCard);
 		oppWrap.append(inner);
-		table.append(seat(oppWrap, false), seat(myCard, true));
+		table.append(seat(myCard, true), seat(oppWrap, false));
 		body.append(table);
 
 		const banner = document.createElement("div");

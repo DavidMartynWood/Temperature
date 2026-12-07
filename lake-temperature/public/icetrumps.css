@@ -37,9 +37,9 @@
 }
 
 #icetrumps-root {
-	max-width: 1100px;
-	margin: 0 auto;
-	padding: 0.5rem 1rem 2rem;
+	max-width: none;
+	margin: 0;
+	padding: 0 0 2rem;
 }
 
 .it-loading,
@@ -99,7 +99,7 @@
 }
 
 .it-setup {
-	max-width: 46rem;
+	max-width: none;
 }
 
 .it-setup .it-h2 {
@@ -364,7 +364,7 @@
 
 .it-scores {
 	display: grid;
-	grid-template-columns: 1fr 1fr;
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
 	gap: 0.5rem;
 }
 
@@ -429,7 +429,7 @@
 
 .it-table {
 	display: grid;
-	grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
 	gap: 0.75rem;
 	align-items: start;
 }
@@ -438,15 +438,12 @@
 	grid-template-columns: 1fr 1fr;
 }
 
-@media (min-width: 900px) {
-	.it-table {
+@media (min-width: 800px) {
+	.it-scores,
+	.it-table,
+	.it-table--compare {
 		grid-template-columns: 1fr 1fr;
-		gap: 1.5rem;
-	}
-	.it-card--hero,
-	.it-card--compare {
-		max-width: 420px;
-		margin-inline: auto;
+		gap: 1.25rem;
 	}
 }
 
@@ -469,7 +466,8 @@
 }
 
 .it-card--small {
-	max-width: 140px;
+	width: 100%;
+	max-width: none;
 }
 
 .it-card--back .it-card-back,
@@ -722,14 +720,85 @@ button.it-stat:hover {
 	transition: transform var(--it-flight, 450ms) ease, opacity var(--it-flight, 450ms) ease;
 }
 
-.it-coin-token {
-	display: inline-block;
-	margin-right: 0.35rem;
-	transition: transform var(--it-flip, 700ms) ease;
+.it-cointoss {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.85rem;
+	margin: 0.25rem 0 0.5rem;
 }
 
-.it-coin-token.is-landed {
-	transform: rotateY(360deg);
+.it-coin-spin {
+	width: 8.5rem;
+	height: 8.5rem;
+	perspective: 700px;
+}
+
+.it-coin-inner {
+	position: relative;
+	width: 100%;
+	height: 100%;
+	transform-style: preserve-3d;
+	animation: it-coin-you var(--it-toss, 1400ms) cubic-bezier(0.15, 0.6, 0.2, 1) forwards;
+}
+
+.it-cointoss.is-them .it-coin-inner {
+	animation-name: it-coin-them;
+}
+
+.it-coin-face {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: 0.7rem;
+	border-radius: 50%;
+	border: 4px solid #f4f7fc;
+	background:
+		radial-gradient(circle at 32% 28%, #ffffff 0%, #d5e2f6 38%, #7f96c0 78%, #5d739c 100%);
+	box-shadow:
+		inset 0 0 0 7px color-mix(in srgb, var(--it-navy) 22%, transparent),
+		0 10px 22px rgba(0, 0, 0, 0.28);
+	color: var(--it-navy-deep);
+	font-family: "Bebas Neue", system-ui, sans-serif;
+	font-size: 1.7rem;
+	letter-spacing: 0.04em;
+	line-height: 0.9;
+	text-align: center;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+}
+
+.it-coin-face--them {
+	transform: rotateY(180deg);
+	font-size: 1.25rem;
+	background:
+		radial-gradient(circle at 32% 28%, #ffffff 0%, #e4eaf6 40%, #9aadc8 80%, #6d829e 100%);
+}
+
+.it-cointoss-result {
+	margin: 0;
+	font-family: "Bebas Neue", system-ui, sans-serif;
+	font-size: clamp(2.2rem, 6vw, 3.2rem);
+	letter-spacing: 0.04em;
+	line-height: 1;
+	text-align: center;
+	animation: it-cointoss-in 0.35s ease calc(var(--it-toss, 1400ms) * 0.82) both;
+}
+
+@keyframes it-coin-you {
+	from { transform: rotateY(0deg); }
+	to { transform: rotateY(1800deg); }
+}
+
+@keyframes it-coin-them {
+	from { transform: rotateY(0deg); }
+	to { transform: rotateY(1980deg); }
+}
+
+@keyframes it-cointoss-in {
+	from { opacity: 0; transform: translateY(8px); }
+	to { opacity: 1; transform: none; }
 }
 
 .it-flipper {
@@ -847,16 +916,28 @@ button.it-stat:hover {
 
 @media (prefers-reduced-motion: reduce) {
 	.it-fly-card,
-	.it-coin-token,
+	.it-coin-inner,
+	.it-cointoss-result,
 	.it-flip-inner,
 	.it-flip-front,
 	.it-flip-back {
 		transition: none !important;
 		animation: none !important;
+	}
+	.it-fly-card,
+	.it-flip-inner,
+	.it-flip-front,
+	.it-flip-back {
 		transform: none !important;
 	}
 	.it-flip-back {
 		display: none;
+	}
+	.it-cointoss.is-them .it-coin-face--you {
+		visibility: hidden;
+	}
+	.it-cointoss.is-them .it-coin-face--them {
+		transform: none;
 	}
 }
 
@@ -864,21 +945,28 @@ button.it-stat:hover {
 	display: none;
 }
 
-.it-reduce-motion .it-coin-token,
+.it-reduce-motion .it-coin-inner,
+.it-reduce-motion .it-cointoss-result,
 .it-reduce-motion .it-flip-inner,
 .it-reduce-motion .it-flip-front {
 	transition: none !important;
 	animation: none !important;
+}
+
+.it-reduce-motion .it-flip-inner,
+.it-reduce-motion .it-flip-front {
 	transform: none !important;
+}
+
+.it-reduce-motion .it-cointoss.is-them .it-coin-face--you {
+	visibility: hidden;
+}
+
+.it-reduce-motion .it-cointoss.is-them .it-coin-face--them {
+	transform: none;
 }
 
 .it-reduce-motion .it-flip-back {
 	display: none;
 }
 
-/* Desktop table layout */
-@media (min-width: 1024px) {
-	.it-round .it-table {
-		grid-template-columns: 1fr 1fr;
-	}
-}
