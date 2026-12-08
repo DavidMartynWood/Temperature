@@ -70,7 +70,6 @@ export function renderCard(opts) {
 	img.decoding = "async";
 	el.append(img);
 
-	const phone = window.matchMedia("(max-width: 700px)").matches;
 	for (const cat of categories) {
 		const box = HITS[cat.key];
 		if (!box) continue;
@@ -98,10 +97,6 @@ export function renderCard(opts) {
 		const spoken = `${cat.label}, ${value}${cat.unit ? ` ${cat.unit}` : ""}${lowest ? ", lowest wins" : ""}`;
 		if (interactive) {
 			hit.setAttribute("aria-label", spoken);
-			if (phone) {
-				hit.tabIndex = -1;
-				hit.setAttribute("aria-hidden", "true");
-			}
 			hit.addEventListener("click", () => onChoose?.(cat.key));
 		} else if (isHighlight || isSelected) {
 			hit.setAttribute("aria-hidden", "true");
@@ -111,32 +106,7 @@ export function renderCard(opts) {
 		el.append(hit);
 	}
 
-	if (!interactive) return el;
-
-	const stack = document.createElement("div");
-	stack.className = "it-card-stack";
-	const picks = document.createElement("div");
-	picks.className = "it-picks";
-	picks.setAttribute("role", "group");
-	picks.setAttribute("aria-label", "Choose a category");
-	for (const cat of categories) {
-		const value = card.display[cat.key] ?? "–";
-		const lowest = cat.direction === "lower";
-		const btn = document.createElement("button");
-		btn.type = "button";
-		btn.className = "it-pick";
-		btn.dataset.category = cat.key;
-		const unit = !cat.unit ? "" : cat.unit.startsWith("/") ? cat.unit : ` ${cat.unit}`;
-		btn.setAttribute(
-			"aria-label",
-			`${cat.label}, ${value}${unit}${lowest ? ", lowest wins" : ""}`,
-		);
-		btn.innerHTML = `<span class="it-pick-name">${escapeHtml(cat.label)}${lowest ? '<span class="it-pick-note">Lowest wins</span>' : ""}</span><span class="it-pick-value">${escapeHtml(String(value))}${escapeHtml(unit)}</span>`;
-		btn.addEventListener("click", () => onChoose?.(cat.key));
-		picks.append(btn);
-	}
-	stack.append(picks, el);
-	return stack;
+	return el;
 }
 
 export function escapeHtml(s) {

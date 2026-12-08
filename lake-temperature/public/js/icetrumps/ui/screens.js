@@ -93,7 +93,8 @@ export function createApp(ctx) {
 		if (!table) return;
 		const prompt = root.querySelector(".it-round .it-prompt");
 		const bar = root.querySelector(".it-nextbar:not([hidden])");
-		const anchor = bar ? table : prompt || table;
+		const stat = window.innerWidth <= 700 ? root.querySelector("button.it-stat") : null;
+		const anchor = stat || (bar ? table : prompt || table);
 		const water = document.querySelector(".water-bar")?.offsetHeight ?? 36;
 		const offset = water + (bar ? bar.offsetHeight + 8 : 0);
 		const top = anchor.getBoundingClientRect().top + window.scrollY - offset;
@@ -528,10 +529,7 @@ export function createApp(ctx) {
 			body.append(leave);
 
 			mount(shell("Your round", body, { showSkip: false }), { scrollToCards: true });
-			const categoryButtons = [...root.querySelectorAll("button.it-pick, button.it-stat")].filter((btn) => {
-				const style = getComputedStyle(btn);
-				return style.display !== "none" && style.visibility !== "hidden" && style.pointerEvents !== "none";
-			});
+			const categoryButtons = [...root.querySelectorAll("button.it-stat")];
 			categoryButtons.forEach((btn, index) => {
 				btn.addEventListener("keydown", (event) => {
 					if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
