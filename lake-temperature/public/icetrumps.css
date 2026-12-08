@@ -559,6 +559,20 @@
 	scroll-margin-top: 2.75rem;
 }
 
+@media (max-width: 700px) {
+	.it-table:not(.it-table--compare) {
+		grid-template-columns: 1fr;
+	}
+
+	.it-seat--them {
+		justify-self: start;
+	}
+
+	.it-seat--them .it-card {
+		width: 8.5rem;
+	}
+}
+
 .it-table--compare {
 	grid-template-columns: 1fr 1fr;
 }

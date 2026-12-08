@@ -93,7 +93,8 @@ export function createApp(ctx) {
 		if (!table) return;
 		const prompt = root.querySelector(".it-round .it-prompt");
 		const bar = root.querySelector(".it-nextbar:not([hidden])");
-		const anchor = bar ? table : prompt || table;
+		const stat = window.innerWidth <= 700 ? root.querySelector("button.it-stat") : null;
+		const anchor = stat || (bar ? table : prompt || table);
 		const water = document.querySelector(".water-bar")?.offsetHeight ?? 36;
 		const offset = water + (bar ? bar.offsetHeight + 8 : 0);
 		const top = anchor.getBoundingClientRect().top + window.scrollY - offset;
