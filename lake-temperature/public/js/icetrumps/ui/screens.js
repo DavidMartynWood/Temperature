@@ -528,7 +528,10 @@ export function createApp(ctx) {
 			body.append(leave);
 
 			mount(shell("Your round", body, { showSkip: false }), { scrollToCards: true });
-			const categoryButtons = [...root.querySelectorAll("button.it-stat")];
+			const categoryButtons = [...root.querySelectorAll("button.it-pick, button.it-stat")].filter((btn) => {
+				const style = getComputedStyle(btn);
+				return style.display !== "none" && style.visibility !== "hidden" && style.pointerEvents !== "none";
+			});
 			categoryButtons.forEach((btn, index) => {
 				btn.addEventListener("keydown", (event) => {
 					if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].includes(event.key)) return;
