@@ -150,9 +150,38 @@ function showMessage(message) {
 	staleMessage.hidden = true;
 }
 
+/* TEMPORARY diagnostics: find out why the latest reading can be days old. */
+const debug = {
+	loaded: new Date().toISOString(),
+	embedded: "none",
+	renderedAt: "n/a",
+	latest: "not attempted",
+	last24h: "not attempted",
+	shown: "none",
+};
+
+function renderDebug() {
+	const [nav] = performance.getEntriesByType("navigation");
+	const lines = {
+		...debug,
+		navType: nav?.type,
+		htmlTransferSize: nav?.transferSize,
+		htmlStatus: nav?.responseStatus,
+		now: new Date().toISOString(),
+		shownReading: state.latest?.timestamp ?? "none",
+		hidden: document.hidden,
+	};
+	$("#debug-info").textContent = Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n");
+}
+
 async function refreshLatest() {
+	debug.latest = `started ${new Date().toISOString()}`;
+	renderDebug();
 	try {
 		const reading = await fetchLatestReading();
+		debug.latest = `ok ${new Date().toISOString()} reading=${reading?.timestamp}`;
+		debug.shown = "live";
+		renderDebug();
 		if (
 			!reading ||
 			!Number.isFinite(reading.temperature_c) ||
@@ -163,7 +192,9 @@ async function refreshLatest() {
 			return;
 		}
 		showLatest(reading);
-	} catch {
+	} catch (error) {
+		debug.latest = `FAILED ${new Date().toISOString()} ${error}`;
+		renderDebug();
 		if (state.latest) {
 			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
@@ -176,12 +207,17 @@ async function refreshLatest() {
 }
 
 async function refreshLast24h() {
+	debug.last24h = `started ${new Date().toISOString()}`;
 	try {
 		const range = getRange("day", await getEarliestDate());
 		state.last24h = await fetchHistory(range.from, range.to, range.hours);
+		debug.last24h = `ok ${new Date().toISOString()} readings=${state.last24h.readings.length}`;
+		renderDebug();
 		renderTemperatureUnits();
 		renderTrend();
-	} catch {
+	} catch (error) {
+		debug.last24h = `FAILED ${new Date().toISOString()} ${error}`;
+		renderDebug();
 		// The hero still works without the at-a-glance statistics.
 	}
 }
@@ -308,6 +344,9 @@ document.addEventListener("themechange", redrawChart);
 function loadInitialData() {
 	try {
 		const data = JSON.parse($("#initial-data")?.textContent ?? "null");
+		debug.embedded = data?.reading?.timestamp ?? "no reading";
+		debug.renderedAt = data?.renderedAt ?? "missing";
+		debug.shown = "embedded";
 		if (data?.reading) {
 			showLatest(data.reading);
 		}
@@ -334,6 +373,8 @@ window.addEventListener("pageshow", (event) => {
 	}
 });
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
+setInterval(renderDebug, 5000);
+renderDebug();
 setInterval(() => {
 	if (!document.hidden) {
 		refreshLatest();
