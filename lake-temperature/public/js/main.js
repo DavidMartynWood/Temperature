@@ -160,6 +160,14 @@ const debug = {
 	shown: "none",
 };
 
+const timeline = [];
+function note(message) {
+	const at = new Date().toISOString().slice(11, 23);
+	timeline.push(`${at} (+${Math.round(performance.now())}ms) ${message}`);
+	if (timeline.length > 40) timeline.splice(1, 1);
+	renderDebug();
+}
+
 function renderDebug() {
 	const [nav] = performance.getEntriesByType("navigation");
 	const lines = {
@@ -171,17 +179,18 @@ function renderDebug() {
 		shownReading: state.latest?.timestamp ?? "none",
 		hidden: document.hidden,
 	};
-	$("#debug-info").textContent = Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n");
+	$("#debug-info").textContent = Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n") +
+		"\n--- timeline ---\n" + timeline.join("\n");
 }
 
 async function refreshLatest() {
 	debug.latest = `started ${new Date().toISOString()}`;
-	renderDebug();
+	note(`latest: fetch start (shown=${state.latest?.timestamp ?? "none"})`);
 	try {
 		const reading = await fetchLatestReading();
 		debug.latest = `ok ${new Date().toISOString()} reading=${reading?.timestamp}`;
 		debug.shown = "live";
-		renderDebug();
+		note(`latest: ok reading=${reading?.timestamp}`);
 		if (
 			!reading ||
 			!Number.isFinite(reading.temperature_c) ||
@@ -194,7 +203,7 @@ async function refreshLatest() {
 		showLatest(reading);
 	} catch (error) {
 		debug.latest = `FAILED ${new Date().toISOString()} ${error}`;
-		renderDebug();
+		note(`latest: FAILED ${error}`);
 		if (state.latest) {
 			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
@@ -208,16 +217,17 @@ async function refreshLatest() {
 
 async function refreshLast24h() {
 	debug.last24h = `started ${new Date().toISOString()}`;
+	note("24h: fetch start");
 	try {
 		const range = getRange("day", await getEarliestDate());
 		state.last24h = await fetchHistory(range.from, range.to, range.hours);
 		debug.last24h = `ok ${new Date().toISOString()} readings=${state.last24h.readings.length}`;
-		renderDebug();
+		note(`24h: ok readings=${state.last24h.readings.length}`);
 		renderTemperatureUnits();
 		renderTrend();
 	} catch (error) {
 		debug.last24h = `FAILED ${new Date().toISOString()} ${error}`;
-		renderDebug();
+		note(`24h: FAILED ${error}`);
 		// The hero still works without the at-a-glance statistics.
 	}
 }
@@ -347,6 +357,7 @@ function loadInitialData() {
 		debug.embedded = data?.reading?.timestamp ?? "no reading";
 		debug.renderedAt = data?.renderedAt ?? "missing";
 		debug.shown = "embedded";
+		note(`embedded reading=${debug.embedded} renderedAt=${debug.renderedAt}`);
 		if (data?.reading) {
 			showLatest(data.reading);
 		}
@@ -374,6 +385,10 @@ window.addEventListener("pageshow", (event) => {
 });
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
 setInterval(renderDebug, 5000);
+for (const name of ["pageshow", "pagehide", "focus", "online", "offline", "freeze", "resume"]) {
+	window.addEventListener(name, () => note(`event ${name}`));
+}
+document.addEventListener("visibilitychange", () => note(`visibility ${document.visibilityState}`));
 renderDebug();
 setInterval(() => {
 	if (!document.hidden) {
