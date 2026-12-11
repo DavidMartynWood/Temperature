@@ -164,8 +164,20 @@ const timeline = [];
 function note(message) {
 	const at = new Date().toISOString().slice(11, 23);
 	timeline.push(`${at} (+${Math.round(performance.now())}ms) ${message}`);
-	if (timeline.length > 40) timeline.splice(1, 1);
+	if (timeline.length > 40) timeline.splice(15, 1);
 	renderDebug();
+}
+
+function networkState() {
+	const c = navigator.connection;
+	return `onLine=${navigator.onLine} vis=${document.visibilityState} conn=${c?.effectiveType}/${c?.downlink}Mbps/saveData=${c?.saveData}`;
+}
+
+// Same-origin static file: tells us whether all requests fail or only the API ones.
+function probe() {
+	fetch(`/favicon.svg?probe=${Date.now()}`, { cache: "no-store" })
+		.then((response) => note(`probe static: ${response.status}`))
+		.catch((error) => note(`probe static: FAILED ${error}`));
 }
 
 function renderDebug() {
@@ -203,7 +215,8 @@ async function refreshLatest() {
 		showLatest(reading);
 	} catch (error) {
 		debug.latest = `FAILED ${new Date().toISOString()} ${error}`;
-		note(`latest: FAILED ${error}`);
+		note(`latest: FAILED ${error} ${networkState()}`);
+		probe();
 		if (state.latest) {
 			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
@@ -323,8 +336,10 @@ async function showHistory(rangeName, { quiet = false } = {}) {
 			return;
 		}
 		state.history = { data, range };
+		note(`chart ${rangeName}${quiet ? " (quiet)" : ""}: ok`);
 		redrawChart();
-	} catch {
+	} catch (error) {
+		note(`chart ${rangeName}${quiet ? " (quiet)" : ""}: FAILED ${error}`);
 		if (requestId !== state.historyRequest || quiet) {
 			return;
 		}
