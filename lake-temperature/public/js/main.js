@@ -164,7 +164,7 @@ const timeline = [];
 function note(message) {
 	const at = new Date().toISOString().slice(11, 23);
 	timeline.push(`${at} (+${Math.round(performance.now())}ms) ${message}`);
-	if (timeline.length > 40) timeline.splice(15, 1);
+	if (timeline.length > 400) timeline.splice(15, 1);
 	renderDebug();
 }
 
@@ -175,9 +175,17 @@ function networkState() {
 
 // Same-origin static file: tells us whether all requests fail or only the API ones.
 function probe() {
-	fetch(`/favicon.svg?probe=${Date.now()}`, { cache: "no-store" })
-		.then((response) => note(`probe static: ${response.status}`))
-		.catch((error) => note(`probe static: FAILED ${error}`));
+	const probes = {
+		static: [`/favicon.svg?probe=${Date.now()}`, { cache: "no-store" }],
+		// Third-party connectivity check: separates "device has no internet" from "only our site fails".
+		external: ["https://www.gstatic.com/generate_204", { cache: "no-store", mode: "no-cors" }],
+	};
+	for (const [name, [url, options]] of Object.entries(probes)) {
+		const started = Date.now();
+		fetch(url, options)
+			.then((response) => note(`probe ${name}: ${response.type === "opaque" ? "reachable" : response.status} in ${Date.now() - started}ms`))
+			.catch((error) => note(`probe ${name}: FAILED ${error} after ${Date.now() - started}ms`));
+	}
 }
 
 function renderDebug() {
@@ -198,11 +206,12 @@ function renderDebug() {
 async function refreshLatest() {
 	debug.latest = `started ${new Date().toISOString()}`;
 	note(`latest: fetch start (shown=${state.latest?.timestamp ?? "none"})`);
+	const started = Date.now();
 	try {
 		const reading = await fetchLatestReading();
 		debug.latest = `ok ${new Date().toISOString()} reading=${reading?.timestamp}`;
 		debug.shown = "live";
-		note(`latest: ok reading=${reading?.timestamp}`);
+		note(`latest: ok reading=${reading?.timestamp} in ${Date.now() - started}ms`);
 		if (
 			!reading ||
 			!Number.isFinite(reading.temperature_c) ||
@@ -215,7 +224,7 @@ async function refreshLatest() {
 		showLatest(reading);
 	} catch (error) {
 		debug.latest = `FAILED ${new Date().toISOString()} ${error}`;
-		note(`latest: FAILED ${error} ${networkState()}`);
+		note(`latest: FAILED after ${Date.now() - started}ms ${error} ${networkState()}`);
 		probe();
 		if (state.latest) {
 			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
