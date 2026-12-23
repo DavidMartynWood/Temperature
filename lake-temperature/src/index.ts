@@ -82,7 +82,7 @@ async function renderTemperature(request: Request, env: Env): Promise<Response> 
         element.setInnerContent(value);
       },
     });
-    const bootstrap = JSON.stringify({ reading, last24h }).replace(/</g, "\\u003c");
+    const bootstrap = JSON.stringify({ reading, last24h, renderedAt: new Date().toISOString() }).replace(/</g, "\\u003c");
     const loggedMs = Date.parse(reading.timestamp);
     const stale = Date.now() - loggedMs > STALE_READING_MS;
     const relative = formatRelativeTime(loggedMs)!;

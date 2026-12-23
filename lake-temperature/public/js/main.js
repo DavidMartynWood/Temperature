@@ -34,6 +34,8 @@ const readingTime = $("#reading-time");
 const timestamp = $("#timestamp");
 const staleMessage = $("#stale-warning-message");
 const errorMessage = $("#error-message");
+const errorText = $("#error-text");
+const refreshNowButton = $("#refresh-now");
 const canvas = $("#chart");
 const overlay = $("#chart-overlay");
 const overlayText = $("#chart-overlay-text");
@@ -150,9 +152,68 @@ function showMessage(message) {
 	staleMessage.hidden = true;
 }
 
+/* TEMPORARY diagnostics: find out why the latest reading can be days old. */
+const debug = {
+	loaded: new Date().toISOString(),
+	embedded: "none",
+	renderedAt: "n/a",
+	latest: "not attempted",
+	last24h: "not attempted",
+	shown: "none",
+};
+
+const timeline = [];
+function note(message) {
+	const at = new Date().toISOString().slice(11, 23);
+	timeline.push(`${at} (+${Math.round(performance.now())}ms) ${message}`);
+	if (timeline.length > 400) timeline.splice(15, 1);
+	renderDebug();
+}
+
+function networkState() {
+	const c = navigator.connection;
+	return `onLine=${navigator.onLine} vis=${document.visibilityState} conn=${c?.effectiveType}/${c?.downlink}Mbps/saveData=${c?.saveData}`;
+}
+
+// Same-origin static file: tells us whether all requests fail or only the API ones.
+function probe() {
+	const probes = {
+		static: [`/favicon.svg?probe=${Date.now()}`, { cache: "no-store" }],
+		// Third-party connectivity check: separates "device has no internet" from "only our site fails".
+		external: ["https://www.gstatic.com/generate_204", { cache: "no-store", mode: "no-cors" }],
+	};
+	for (const [name, [url, options]] of Object.entries(probes)) {
+		const started = Date.now();
+		fetch(url, options)
+			.then((response) => note(`probe ${name}: ${response.type === "opaque" ? "reachable" : response.status} in ${Date.now() - started}ms`))
+			.catch((error) => note(`probe ${name}: FAILED ${error} after ${Date.now() - started}ms`));
+	}
+}
+
+function renderDebug() {
+	const [nav] = performance.getEntriesByType("navigation");
+	const lines = {
+		...debug,
+		navType: nav?.type,
+		htmlTransferSize: nav?.transferSize,
+		htmlStatus: nav?.responseStatus,
+		now: new Date().toISOString(),
+		shownReading: state.latest?.timestamp ?? "none",
+		hidden: document.hidden,
+	};
+	$("#debug-info").textContent = Object.entries(lines).map(([k, v]) => `${k}: ${v}`).join("\n") +
+		"\n--- timeline ---\n" + timeline.join("\n");
+}
+
 async function refreshLatest() {
+	debug.latest = `started ${new Date().toISOString()}`;
+	note(`latest: fetch start (shown=${state.latest?.timestamp ?? "none"})`);
+	const started = Date.now();
 	try {
 		const reading = await fetchLatestReading();
+		debug.latest = `ok ${new Date().toISOString()} reading=${reading?.timestamp}`;
+		debug.shown = "live";
+		note(`latest: ok reading=${reading?.timestamp} in ${Date.now() - started}ms`);
 		if (
 			!reading ||
 			!Number.isFinite(reading.temperature_c) ||
@@ -163,25 +224,34 @@ async function refreshLatest() {
 			return;
 		}
 		showLatest(reading);
-	} catch {
+	} catch (error) {
+		debug.latest = `FAILED ${new Date().toISOString()} ${error}`;
+		note(`latest: FAILED after ${Date.now() - started}ms ${error} ${networkState()}`);
+		probe();
 		if (state.latest) {
-			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
+			errorText.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
 		} else {
 			showMessage("Temperature unavailable");
-			errorMessage.textContent = "We couldn't load the latest temperature. Check your connection; we'll keep trying.";
+			errorText.textContent = "We couldn't load the latest temperature. Check your connection; we'll keep trying.";
 			errorMessage.hidden = false;
 		}
 	}
 }
 
 async function refreshLast24h() {
+	debug.last24h = `started ${new Date().toISOString()}`;
+	note("24h: fetch start");
 	try {
 		const range = getRange("day", await getEarliestDate());
 		state.last24h = await fetchHistory(range.from, range.to, range.hours);
+		debug.last24h = `ok ${new Date().toISOString()} readings=${state.last24h.readings.length}`;
+		note(`24h: ok readings=${state.last24h.readings.length}`);
 		renderTemperatureUnits();
 		renderTrend();
-	} catch {
+	} catch (error) {
+		debug.last24h = `FAILED ${new Date().toISOString()} ${error}`;
+		note(`24h: FAILED ${error}`);
 		// The hero still works without the at-a-glance statistics.
 	}
 }
@@ -277,8 +347,10 @@ async function showHistory(rangeName, { quiet = false } = {}) {
 			return;
 		}
 		state.history = { data, range };
+		note(`chart ${rangeName}${quiet ? " (quiet)" : ""}: ok`);
 		redrawChart();
-	} catch {
+	} catch (error) {
+		note(`chart ${rangeName}${quiet ? " (quiet)" : ""}: FAILED ${error}`);
 		if (requestId !== state.historyRequest || quiet) {
 			return;
 		}
@@ -303,11 +375,23 @@ for (const button of rangeButtons) {
 	button.addEventListener("click", () => showHistory(button.dataset.range));
 }
 retryButton.addEventListener("click", () => showHistory(state.rangeName));
+refreshNowButton.addEventListener("click", async () => {
+	note("button: refresh now tapped");
+	refreshNowButton.disabled = true;
+	refreshNowButton.textContent = "Refreshing…";
+	await Promise.all([refreshLatest(), refreshLast24h()]);
+	refreshNowButton.disabled = false;
+	refreshNowButton.textContent = "Refresh now";
+});
 
 document.addEventListener("themechange", redrawChart);
 function loadInitialData() {
 	try {
 		const data = JSON.parse($("#initial-data")?.textContent ?? "null");
+		debug.embedded = data?.reading?.timestamp ?? "no reading";
+		debug.renderedAt = data?.renderedAt ?? "missing";
+		debug.shown = "embedded";
+		note(`embedded reading=${debug.embedded} renderedAt=${debug.renderedAt}`);
 		if (data?.reading) {
 			showLatest(data.reading);
 		}
@@ -334,6 +418,12 @@ window.addEventListener("pageshow", (event) => {
 	}
 });
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
+setInterval(renderDebug, 5000);
+for (const name of ["pageshow", "pagehide", "focus", "online", "offline", "freeze", "resume"]) {
+	window.addEventListener(name, () => note(`event ${name}`));
+}
+document.addEventListener("visibilitychange", () => note(`visibility ${document.visibilityState}`));
+renderDebug();
 setInterval(() => {
 	if (!document.hidden) {
 		refreshLatest();
