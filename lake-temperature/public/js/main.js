@@ -34,7 +34,6 @@ const readingTime = $("#reading-time");
 const timestamp = $("#timestamp");
 const staleMessage = $("#stale-warning-message");
 const errorMessage = $("#error-message");
-const refreshNowButton = $("#refresh-now");
 const canvas = $("#chart");
 const overlay = $("#chart-overlay");
 const overlayText = $("#chart-overlay-text");
@@ -128,7 +127,6 @@ function renderTrend() {
 function showLatest(reading) {
 	state.latest = reading;
 	errorMessage.hidden = true;
-	refreshNowButton.hidden = true;
 	const label = describeTemperature(reading.temperature_c);
 	condition.hidden = false;
 	condition.dataset.condition = label.key;
@@ -231,12 +229,10 @@ async function refreshLatest() {
 		if (state.latest) {
 			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
-			refreshNowButton.hidden = false;
 		} else {
 			showMessage("Temperature unavailable");
 			errorMessage.textContent = "We couldn't load the latest temperature. Check your connection; we'll keep trying.";
 			errorMessage.hidden = false;
-			refreshNowButton.hidden = false;
 		}
 	}
 }
@@ -413,11 +409,6 @@ window.addEventListener("pageshow", (event) => {
 });
 setInterval(renderRelativeTime, RELATIVE_TIME_REFRESH_MS);
 setInterval(renderDebug, 5000);
-refreshNowButton.addEventListener("click", () => {
-	note("button: refresh now tapped");
-	refreshLatest();
-	refreshLast24h();
-});
 for (const name of ["pageshow", "pagehide", "focus", "online", "offline", "freeze", "resume"]) {
 	window.addEventListener(name, () => note(`event ${name}`));
 }
