@@ -34,6 +34,8 @@ const readingTime = $("#reading-time");
 const timestamp = $("#timestamp");
 const staleMessage = $("#stale-warning-message");
 const errorMessage = $("#error-message");
+const errorText = $("#error-text");
+const refreshNowButton = $("#refresh-now");
 const canvas = $("#chart");
 const overlay = $("#chart-overlay");
 const overlayText = $("#chart-overlay-text");
@@ -165,11 +167,11 @@ async function refreshLatest() {
 		showLatest(reading);
 	} catch {
 		if (state.latest) {
-			errorMessage.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
+			errorText.textContent = "Couldn't refresh the temperature. Showing the last reading we have; we'll try again shortly.";
 			errorMessage.hidden = false;
 		} else {
 			showMessage("Temperature unavailable");
-			errorMessage.textContent = "We couldn't load the latest temperature. Check your connection; we'll keep trying.";
+			errorText.textContent = "We couldn't load the latest temperature. Check your connection; we'll keep trying.";
 			errorMessage.hidden = false;
 		}
 	}
@@ -303,6 +305,13 @@ for (const button of rangeButtons) {
 	button.addEventListener("click", () => showHistory(button.dataset.range));
 }
 retryButton.addEventListener("click", () => showHistory(state.rangeName));
+refreshNowButton.addEventListener("click", async () => {
+	refreshNowButton.disabled = true;
+	refreshNowButton.textContent = "Refreshing…";
+	await Promise.all([refreshLatest(), refreshLast24h()]);
+	refreshNowButton.disabled = false;
+	refreshNowButton.textContent = "Refresh now";
+});
 
 document.addEventListener("themechange", redrawChart);
 function loadInitialData() {

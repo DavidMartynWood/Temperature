@@ -83,3 +83,24 @@ test("refreshes the latest reading when a page is restored", async ({ page }) =>
   await expect.poll(() => latestRequests).toBeGreaterThanOrEqual(2);
   await expect(page.locator("#temperature")).toContainText("6.9");
 });
+
+test("refresh now button recovers after a failed refresh", async ({ page }) => {
+  let failing = true;
+  await page.route("**/api/latest", (route) => {
+    if (failing) return route.abort("failed");
+    return route.fulfill({
+      contentType: "application/json",
+      body: JSON.stringify(reading(new Date(Date.now() - 30 * 1000).toISOString(), 6.9)),
+    });
+  });
+
+  await page.goto("/temperature");
+  await expect(page.locator("#error-message")).toBeVisible();
+  await expect(page.locator("#temperature")).not.toContainText("6.9");
+
+  failing = false;
+  await page.getByRole("button", { name: "Refresh now" }).click();
+
+  await expect(page.locator("#temperature")).toContainText("6.9");
+  await expect(page.locator("#error-message")).toBeHidden();
+});
