@@ -1,6 +1,6 @@
 import { STALE_READING_MS } from "../public/js/config.js";
 import { describeTemperature, formatRelativeTime, formatTemperature, getTrend, summarise } from "../public/js/insights.js";
-import { getHistory, getLatest, health, postReading } from "./handlers";
+import { getForecast, getHistory, getLatest, health, postReading } from "./handlers";
 import { uncoverPartners } from "./partners";
 
 export default {
@@ -15,6 +15,8 @@ export default {
         return postReading(request, env);
       case "GET /api/latest":
         return getLatest(env);
+      case "GET /api/forecast":
+        return getForecast(env);
       case "GET /api/history":
         return getHistory(url, env);
       case "POST /api/partners/uncover":

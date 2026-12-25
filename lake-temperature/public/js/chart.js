@@ -6,7 +6,7 @@ const DEFAULT_THEME = { text: "#3d5a5c", grid: "#d9e5e6" };
 
 let chart = null;
 
-function toPoints(readings, aggregation) {
+function toPoints(readings, aggregation, forecast = false) {
 	if (aggregation === "daily-extremes") {
 		const day = (reading) => Date.parse(`${reading.date}T00:00:00.000Z`);
 		return [
@@ -15,8 +15,9 @@ function toPoints(readings, aggregation) {
 		];
 	}
 	return [{
-		label: "Temperature",
+		label: forecast ? "Forecast" : "Temperature",
 		color: COLORS.reading,
+		dash: forecast ? [6, 4] : undefined,
 		data: readings.map((r) => ({ x: Date.parse(r.timestamp), y: r.temperature_c })),
 	}];
 }
@@ -26,14 +27,14 @@ function toPoints(readings, aggregation) {
  * @param readings rows from /api/history
  * @param range    result of getRange()
  * @param aggregation "readings" or "daily-extremes"
- * @param options { unit: "C" | "F", theme: { text, grid } }
+ * @param options { forecast: boolean, unit: "C" | "F", theme: { text, grid } }
  */
 export function drawChart(canvas, readings, range, aggregation, startingReading = null, options = {}) {
 	const unit = options.unit === "F" ? "F" : "C";
 	const theme = { ...DEFAULT_THEME, ...options.theme };
 	const convert = (celsius) => convertTemperature(celsius, unit);
 	const daily = aggregation === "daily-extremes";
-	const series = toPoints(readings, aggregation).map((s) => ({
+	const series = toPoints(readings, aggregation, options.forecast).map((s) => ({
 		...s,
 		data: s.data.filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y)).map((p) => ({ x: p.x, y: convert(p.y) })),
 	}));
@@ -42,7 +43,7 @@ export function drawChart(canvas, readings, range, aggregation, startingReading 
 	clearChart(canvas);
 	canvas.setAttribute(
 		"aria-label",
-		daily ? `Daily low and high temperatures in degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}` : `Temperature readings in degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}`,
+		options.forecast ? `Forecast water temperature in degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}` : daily ? `Daily low and high temperatures in degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}` : `Temperature readings in degrees ${unit === "F" ? "Fahrenheit" : "Celsius"}`,
 	);
 	if (count === 0) {
 		return 0;
@@ -105,7 +106,7 @@ export function drawChart(canvas, readings, range, aggregation, startingReading 
 				},
 			},
 			plugins: {
-				legend: { display: daily, labels: { color: theme.text, usePointStyle: true } },
+				legend: { display: daily || options.forecast, labels: { color: theme.text, usePointStyle: true } },
 				decimation: { enabled: true, algorithm: "lttb", samples: 400 },
 				tooltip: {
 					callbacks: {

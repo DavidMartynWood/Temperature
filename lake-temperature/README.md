@@ -64,6 +64,7 @@ To update them, obtain the browser bundle from the corresponding upstream packag
 - `GET /api/health`
 - `GET /api/latest` - latest reading or `null`
 - `GET /api/history?from=YYYY-MM-DD&to=YYYY-MM-DD` (inclusive UTC dates) or `?hours=N`. Ranges of a year or more return daily min/max (`aggregation: "daily-extremes"`). Responses also include `startingReading`, the latest reading before the requested period, to anchor the chart.
+- `GET /api/forecast` - hourly water temperature for the next 7 days, predicted from the [Open-Meteo](https://open-meteo.com) air temperature forecast at the lake (`LAKE_LATITUDE`/`LAKE_LONGITUDE` in `src/config.ts`). Each hour the water moves towards the air temperature by a rate fitted to the last 14 days of readings (`src/forecast.ts`); it ignores sun, wind and stratification, so treat it as approximate. Shown as the graph's "Forecast" tab.
 - `POST /api/readings` - body `{"timestamp": "<ISO 8601 UTC, ends in Z>", "temperature_c": <number>}`, requires an `Authorization` header of the form "Bearer" followed by the `INGEST_TOKEN` secret.
 - `POST /api/partners/uncover` - body `{"passphrase": "<string>"}`. On success returns `{ "partners": { "<id>": { "code": "...", "link": "..." } } }` for members-only fields. Until Cloudflare secrets are set, the Worker falls back to passphrase `CODE` and hidden payload `{ "stub": { "code": "CODE" } }`. Set `PARTNERS_PASSPHRASE` and `PARTNERS_HIDDEN` (JSON string) to replace the stub; rate-limited to five failed attempts per IP per 15 minutes.
 

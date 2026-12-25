@@ -3,8 +3,13 @@ import {
   DAY_MS,
   DEFAULT_HISTORY_HOURS,
   EARLIEST_HISTORY_DATE,
+  FORECAST_DAYS,
+  FORECAST_FIT_DAYS,
   HOUR_MS,
+  LAKE_LATITUDE,
+  LAKE_LONGITUDE,
 } from "./config";
+import { airByHour, fitRate, predict } from "./forecast";
 import {
   isValidTemperature,
   isValidTimestamp,
@@ -201,4 +206,59 @@ export async function getHistory(url: URL, env: Env): Promise<Response> {
     startingReading: startingReading ?? null,
     readings: result.results,
   });
+}
+
+/** GET /api/forecast - water temperature predicted from the air temperature forecast. */
+export async function getForecast(env: Env): Promise<Response> {
+  const latest = await env.lake_temperature_db
+    .prepare(`
+      SELECT received_at AS timestamp, temperature_c
+      FROM readings
+      ORDER BY received_at DESC, id DESC
+      LIMIT 1
+    `)
+    .first<{ timestamp: string; temperature_c: number }>();
+  if (!latest) {
+    return liveJson({ forecast: [] });
+  }
+
+  const weatherUrl = new URL("https://api.open-meteo.com/v1/forecast");
+  weatherUrl.search = new URLSearchParams({
+    latitude: String(LAKE_LATITUDE),
+    longitude: String(LAKE_LONGITUDE),
+    hourly: "temperature_2m",
+    past_days: String(FORECAST_FIT_DAYS),
+    forecast_days: String(FORECAST_DAYS),
+    timezone: "UTC",
+    timeformat: "iso8601",
+  }).toString();
+
+  let weather: { hourly?: { time: string[]; temperature_2m: Array<number | null> } };
+  try {
+    const response = await fetch(weatherUrl, { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!response.ok) {
+      throw new Error(String(response.status));
+    }
+    weather = await response.json();
+  } catch {
+    return jsonError("Weather forecast unavailable", 502);
+  }
+  if (!weather.hourly) {
+    return jsonError("Weather forecast unavailable", 502);
+  }
+
+  const air = airByHour(weather.hourly.time, weather.hourly.temperature_2m);
+  const since = new Date(Date.now() - FORECAST_FIT_DAYS * DAY_MS).toISOString();
+  const recent = await env.lake_temperature_db
+    .prepare(`
+      SELECT received_at AS timestamp, temperature_c
+      FROM readings
+      WHERE received_at >= ?
+      ORDER BY received_at ASC
+    `)
+    .bind(since)
+    .all<{ timestamp: string; temperature_c: number }>();
+
+  const rate = fitRate(recent.results, air);
+  return liveJson({ latest, rate, forecast: predict(latest, air, rate) });
 }
