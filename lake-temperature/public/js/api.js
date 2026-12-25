@@ -26,3 +26,8 @@ export function fetchHistory(from, to, hours = null) {
 	const parameters = new URLSearchParams(hours ? { hours } : { from, to });
 	return getJson(`/api/history?${parameters}`, "Could not load temperature history");
 }
+
+/** Returns { latest, forecast: [{ timestamp, temperature_c }] } of predicted hourly water temperatures. */
+export function fetchForecast() {
+	return getJson("/api/forecast", "Could not load the forecast");
+}

@@ -44,3 +44,8 @@ export function getYesterdayRange(earliestDate = EARLIEST_HISTORY_DATE, now = ne
 	const start = new Date(`${date}T00:00:00.000Z`);
 	return { from: date, to: date, start, end: new Date(start.getTime() + DAY_MS) };
 }
+
+/** The next `days` days from now, for the water temperature forecast. */
+export function getForecastRange(days = 7, now = new Date()) {
+	return { from: toDateString(now), to: toDateString(new Date(now.getTime() + days * DAY_MS)), start: now, end: new Date(now.getTime() + days * DAY_MS) };
+}

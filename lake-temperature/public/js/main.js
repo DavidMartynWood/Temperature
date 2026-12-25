@@ -1,6 +1,6 @@
 import "./nav.js";
 import "./theme.js";
-import { fetchEarliestHistoryDate, fetchHistory, fetchLatestReading } from "./api.js";
+import { fetchEarliestHistoryDate, fetchForecast, fetchHistory, fetchLatestReading } from "./api.js";
 import { clearChart, drawChart } from "./chart.js";
 import { EARLIEST_HISTORY_DATE, STALE_READING_MS } from "./config.js";
 import {
@@ -11,7 +11,7 @@ import {
 	summarise,
 	UNITS,
 } from "./insights.js";
-import { getRange, getYesterdayRange } from "./range.js";
+import { getForecastRange, getRange, getYesterdayRange } from "./range.js";
 import { setWaterBarReading } from "./water-bar.js";
 
 const LATEST_REFRESH_MS = 60 * 1000;
@@ -188,6 +188,11 @@ async function refreshLast24h() {
 	}
 }
 
+async function loadForecast() {
+	const { latest, forecast } = await fetchForecast();
+	return { readings: forecast, aggregation: "readings", startingReading: latest };
+}
+
 /* History chart */
 function setOverlay(kind, message, retry = false) {
 	overlay.hidden = kind === null;
@@ -234,6 +239,7 @@ function redrawChart() {
 	const { data, range } = state.history;
 	const count = drawChart(canvas, data.readings, range, data.aggregation, data.startingReading, {
 		unit: state.unit,
+		forecast: state.rangeName === "forecast",
 		theme: chartTheme(),
 	});
 	if (count === 0) {
@@ -258,9 +264,11 @@ async function showHistory(rangeName, { quiet = false } = {}) {
 		setOverlay("loading", "Loading history…");
 	}
 	const earliestDate = await getEarliestDate();
-	const range = rangeName === "yesterday"
-		? getYesterdayRange(earliestDate)
-		: getRange(rangeName, earliestDate);
+	const range = rangeName === "forecast"
+		? getForecastRange()
+		: rangeName === "yesterday"
+			? getYesterdayRange(earliestDate)
+			: getRange(rangeName, earliestDate);
 	if (requestId !== state.historyRequest) {
 		return;
 	}
@@ -274,7 +282,9 @@ async function showHistory(rangeName, { quiet = false } = {}) {
 	}
 
 	try {
-		const data = await fetchHistory(range.from, range.to, range.hours);
+		const data = rangeName === "forecast"
+			? await loadForecast()
+			: await fetchHistory(range.from, range.to, range.hours);
 		if (requestId !== state.historyRequest) {
 			return;
 		}

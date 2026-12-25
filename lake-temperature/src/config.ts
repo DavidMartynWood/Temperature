@@ -12,3 +12,9 @@ export const DAILY_EXTREMES_THRESHOLD_MS = 365 * DAY_MS;
 
 export const MIN_TEMPERATURE_C = -50;
 export const MAX_TEMPERATURE_C = 80;
+
+/** Lake location, used for the weather forecast. */
+export const LAKE_LATITUDE = 53.7147142;
+export const LAKE_LONGITUDE = -0.5490616;
+export const FORECAST_DAYS = 7;
+export const FORECAST_FIT_DAYS = 14;
